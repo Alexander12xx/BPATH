@@ -1,0 +1,6 @@
+Options -Indexes
+
+# Server-only configuration and database files are never served.
+<FilesMatch "(^config(\.example)?\.php$|\.sql$|\.md$)">
+    Require all denied
+</FilesMatch>
