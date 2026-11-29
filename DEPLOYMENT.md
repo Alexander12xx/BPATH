@@ -345,10 +345,10 @@ Expected values:
 | Property | Value |
 | --- | --- |
 | Package | `com.brightpath.learning` |
-| Version | `1.0.0` (versionCode 1) |
+| Version | `1.0.1` (versionCode 2) |
 | Minimum / target Android | API 26 / API 34 |
-| Size | 2,794,657 bytes |
-| SHA-256 | `7435418FA9F9F4F50219E822ECAB86F84EFBA06B06369C043135FC2EA1DCACD0` |
+| Size | 2,795,133 bytes |
+| SHA-256 | `9923A924E4CA579C5BC953FFE0E760B63CDCA371DA4549BC4475E8A1C6CC219E` |
 | Signer SHA-256 | `4e5ce2061ac635f3c7cb8bb691add70357de77390c1b484ab7f70c11a2e04ab7` |
 
 If `apksigner` says the APK is unsigned, stop and rebuild it before uploading.
@@ -373,9 +373,14 @@ $env:ANDROID_KEYSTORE_PASSWORD = (Get-Content (Join-Path $keyDir 'STORE-PASSWORD
 $env:ANDROID_KEY_ALIAS = 'brightpath'
 $env:ANDROID_KEY_PASSWORD = $env:ANDROID_KEYSTORE_PASSWORD
 $env:GRADLE_USER_HOME = 'C:\Users\alemb\AppData\Local\BrightPathAndroid\gradle-home'
+$env:BP_BUILD_DIR = 'C:\Users\alemb\AppData\Local\Temp\opencode\brightpath-build'
 & 'C:\Users\alemb\AppData\Local\BrightPathAndroid\gradle-8.9\bin\gradle.bat' -p android assembleRelease --no-daemon --console=plain
-Copy-Item -Force '.\android\app\build\outputs\apk\release\app-release.apk' '.\htdocs1\downloads\brightpath.apk'
+Copy-Item -Force (Join-Path $env:BP_BUILD_DIR 'outputs\apk\release\app-release.apk') '.\htdocs1\downloads\brightpath.apk'
 ```
+
+`BP_BUILD_DIR` keeps generated files out of OneDrive. OneDrive can place deny ACLs on build folders inside the synced project and break `compileReleaseArtProfile`.
+
+The Android app opens `https://brightpath.gt.tc/app.html` inside its WebView rather than a bundled copy. That lets the host's JavaScript security check run as a normal page before the app scripts start. The app also detects that check if it appears later (for example after the cookie expires) and retries the request automatically.
 
 Raise `versionCode` and `versionName` in `android/app/build.gradle.kts` before a public update, or Android will refuse to install it over the older app. Then re-upload `htdocs1/downloads/`.
 
@@ -479,7 +484,7 @@ Run these in order on the live site:
 | --- | --- |
 | `BrightPath server setup is incomplete` | `api/config.php` is missing, misnamed (`config.php.txt`), or not beside `index.php`. |
 | `database: unavailable` | Wrong `db_host`, `db_name`, `db_user`, or password in `config.php`; create/repair the database user in InfinityFree. |
-| `This website origin is not allowed` | Add the exact origin (no trailing slash, no path) to `allowed_origins`; keep `https://appassets.androidplatform.net`. |
+| `This website origin is not allowed` | Add the exact origin (no trailing slash, no path) to `allowed_origins`. If you still use bundled app assets, keep `https://appassets.androidplatform.net`; version 1.0.1 loads the website instead. |
 | Old features still missing | The old `api/index.php` is still running. Delete it, upload the new one, verify `api_version: 2.0.0`. |
 | Login always fails | Confirm the account exists, the password is at least 8 characters, and the login limit has expired (15 minutes). Admins can reset it. |
 | Upload fails | Check `storage/` exists and is writable, the file is JPG/PNG/WebP/PDF under 8 MB, and the folder is not directly web-accessible. |
@@ -488,8 +493,9 @@ Run these in order on the live site:
 | APK link returns 404 | `downloads/brightpath.apk` was not uploaded, is in the wrong folder, or the case of the file name differs. Upload `htdocs1/downloads/` with its `.htaccess`. A GitHub release is only the fallback. |
 | Homepage shows the release page instead of a download | The site `HEAD` check did not find `downloads/brightpath.apk`, and no GitHub release has an APK asset. Upload the APK or publish a release. |
 | `app not installed` | An older APK with a different signing key is installed. Uninstall it, then install the new signed APK. |
-| Website shows an old version | The service worker served a cached copy. Hard-refresh once; the cache version is `brightpath-v13`. |
-| Android cannot reach the API | `site-config.js` `apiBase` is wrong, the site is not HTTPS, or `appassets.androidplatform.net` is missing from CORS. |
+| Website shows an old version | The service worker served a cached copy. Hard-refresh once; the cache version is `brightpath-v14`. |
+| `could not reach BrightPath` on a fresh browser or app | InfinityFree's JavaScript security check served an HTML page instead of JSON. Upload the updated `app.js` and reinstall APK 1.0.1; the app now runs that check in a hidden frame and retries. |
+| Android cannot reach the API | `site-config.js` `apiBase` is wrong, the site is not HTTPS, or an older APK is still loading bundled assets without the Android origin in CORS. |
 | Mail recovery does not send | InfinityFree blocks `mail()`. Keep `mail_enabled` false and use admin password reset. |
 
 ---
