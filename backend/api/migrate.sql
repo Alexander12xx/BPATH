@@ -77,6 +77,21 @@ ALTER TABLE tutors
   ADD COLUMN IF NOT EXISTS verified TINYINT(1) NOT NULL DEFAULT 0 AFTER hourly_rate;
 
 -- ---------------------------------------------------------------------------
+-- sessions and notifications (older databases are missing these columns)
+-- ---------------------------------------------------------------------------
+ALTER TABLE api_tokens
+  ADD COLUMN IF NOT EXISTS last_used_at DATETIME DEFAULT NULL AFTER expires_at;
+
+ALTER TABLE notifications
+  ADD COLUMN IF NOT EXISTS page VARCHAR(40) NOT NULL DEFAULT 'home' AFTER kind;
+
+ALTER TABLE notifications
+  ADD COLUMN IF NOT EXISTS read_at DATETIME DEFAULT NULL AFTER page;
+
+ALTER TABLE notifications
+  ADD COLUMN IF NOT EXISTS created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP AFTER read_at;
+
+-- ---------------------------------------------------------------------------
 -- Useful indexes. These use IF NOT EXISTS so re-running is harmless.
 -- ---------------------------------------------------------------------------
 CREATE INDEX IF NOT EXISTS ix_users_role_active ON users (role, active);
