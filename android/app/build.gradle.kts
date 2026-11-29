@@ -4,6 +4,11 @@ plugins {
     id("com.android.application")
 }
 
+// OneDrive adds deny ACLs to generated folders inside the synced project.
+// Keep build output outside OneDrive when BP_BUILD_DIR is provided.
+val buildOutputDir = System.getenv("BP_BUILD_DIR")
+if (!buildOutputDir.isNullOrBlank()) layout.buildDirectory.set(file(buildOutputDir))
+
 val releaseKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
 val releaseKeystorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
 val releaseKeyAlias = System.getenv("ANDROID_KEY_ALIAS")
@@ -23,8 +28,8 @@ android {
         applicationId = "com.brightpath.learning"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
     }
 
     signingConfigs {
