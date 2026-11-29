@@ -1,8 +1,8 @@
 # BrightPath
 
-BrightPath is a learning app for grades 1 to 8. It ships as a **native Android app** with the interface bundled inside the APK, plus a PHP/MySQL API and install page hosted on InfinityFree.
+BrightPath is a learning app for grades 1 to 8. It ships as a **native Android app** that opens the BrightPath website inside a managed WebView, plus a PHP/MySQL API and install page hosted on InfinityFree.
 
-The Android app is not a browser shortcut or a PWA wrapper around a remote site. It has its own launcher icon, a bundled offline app shell, Android Keystore biometric unlock, camera and microphone access for live classes, and local notifications.
+The Android app is not a browser shortcut or a PWA. It has its own launcher icon, Android Keystore biometric unlock, camera and microphone access for live classes, and local notifications. It loads the interface from `https://brightpath.gt.tc/app.html` so students always receive the latest screens and the host's security check runs before the app scripts start. An internet connection is required.
 
 > **Release status:** a signed APK is built and waiting at `htdocs1/downloads/brightpath.apk`. Upload the `htdocs1/` folder and the install page serves that file as soon as it is online. The same page checks the file first and falls back to the latest GitHub release, so it never points at a missing download. Publishing a GitHub release is optional.
 
@@ -17,7 +17,7 @@ The Android app is not a browser shortcut or a PWA wrapper around a remote site.
 | Games | Number pop, memory match, word builder, focus drill, server-saved scores and leaderboard |
 | Family and staff | Parent progress view and approvals, tutor student list, admin users, support inbox, audit log, sponsor cards, settings |
 | Safety | Hashed passwords, hashed bearer tokens, prepared statements, CORS allowlist, security headers, login rate limits, validated uploads, storage outside web access, guardian consent, no secrets in the frontend |
-| Android | Signed APK, biometric unlock, camera/mic permissions, notification prompt, local reminders, offline app shell |
+| Android | Signed APK, biometric unlock, camera/mic permissions, notification prompt, local reminders, managed WebView that loads the live site |
 
 ## Repository layout
 
@@ -89,10 +89,10 @@ The signed APK in this repository was built with that keystore:
 | Property | Value |
 | --- | --- |
 | Package | `com.brightpath.learning` |
-| Version | `1.0.0` (versionCode 1) |
+| Version | `1.0.1` (versionCode 2) |
 | Minimum Android | 8.0 (API 26) |
-| Size | 2,794,657 bytes |
-| SHA-256 | `7435418FA9F9F4F50219E822ECAB86F84EFBA06B06369C043135FC2EA1DCACD0` |
+| Size | 2,795,133 bytes |
+| SHA-256 | `9923A924E4CA579C5BC953FFE0E760B63CDCA371DA4549BC4475E8A1C6CC219E` |
 | Signer SHA-256 | `4e5ce2061ac635f3c7cb8bb691add70357de77390c1b484ab7f70c11a2e04ab7` |
 
 Back up `android/keys/` privately, never in GitHub. Android only installs an update over an existing app when both APKs use the same key, so losing the keystore means students must uninstall before installing a future version.
@@ -112,7 +112,7 @@ Base URL: `https://brightpath.gt.tc/api/index.php?r=ROUTE`
 
 - `GET` for reads, `POST` with JSON for changes.
 - Authenticated requests use `Authorization: Bearer TOKEN` or `X-Auth-Token`.
-- CORS accepts only the origins listed in `allowed_origins`; the list must include the site origin and `https://appassets.androidplatform.net`.
+- CORS accepts only the origins listed in `allowed_origins`; version 1.0.1 of the Android app loads the site origin, so `https://appassets.androidplatform.net` is only needed by older bundled builds.
 - `GET ?r=health` reports API version, database state, and the enabled feature list.
 
 Main route groups: `auth/*`, `profile/update`, `dashboard`, `lessons*`, `progress`, `assignments*`, `submissions*`, `classes*`, `conversations`, `messages`, `notifications*`, `sponsors*`, `badges`, `games/*`, `contacts`, `parent/*`, `tutor/students*`, `schools*`, `admin/*`, and `support`.
@@ -172,7 +172,7 @@ The APK uses:
 - A `WebChromeClient` permission bridge so Jitsi can use the camera and microphone after Android grants them.
 - Android Keystore + BiometricPrompt; the password itself is never stored for fingerprint sign-in.
 
-The app loads its bundled interface from `appassets.androidplatform.net` and calls the API over HTTPS. The root web files are copied into the APK by a Gradle `Sync` task at build time.
+The app loads `https://brightpath.gt.tc/app.html` in its WebView and calls the API on the same origin. If the host's JavaScript security check appears, `app.js` runs it in a hidden frame and retries the request. The root web files are still copied into the APK at build time for local testing and fallback work.
 
 ## Public install page
 
