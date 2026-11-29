@@ -208,6 +208,42 @@
    * API
    * ------------------------------------------------------------------ */
 
+  /* Some hosts protect every request with a JavaScript cookie challenge.
+   * A normal fetch cannot run that script, so the response is an HTML page
+   * that looks like a network failure. Detect it, run the challenge once in
+   * a hidden frame, then retry the original request. */
+  var challengeUnlock = null;
+
+  function isHostChallenge(response, text) {
+    var type = String(response.headers.get('content-type') || '');
+    return response.status === 200 && type.indexOf('text/html') !== -1 &&
+      text.indexOf('/aes.js') !== -1 && text.indexOf('__test') !== -1;
+  }
+
+  function unlockHostChallenge() {
+    if (challengeUnlock) return challengeUnlock;
+    challengeUnlock = new Promise(function (resolve) {
+      var frame = document.createElement('iframe');
+      frame.setAttribute('aria-hidden', 'true');
+      frame.style.cssText = 'position:absolute;width:0;height:0;border:0;opacity:0;pointer-events:none';
+      frame.src = API_BASE + '/api/index.php?r=health&bp_unlock=' + Date.now();
+      var finished = false;
+      var finish = function () {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timer);
+        if (frame.parentNode) frame.parentNode.removeChild(frame);
+        challengeUnlock = null;
+        resolve();
+      };
+      var timer = setTimeout(finish, 8000);
+      frame.onload = function () { setTimeout(finish, 300); };
+      frame.onerror = finish;
+      (document.body || document.documentElement).appendChild(frame);
+    });
+    return challengeUnlock;
+  }
+
   function api(route, options) {
     options = options || {};
     if (!API_BASE) {
@@ -233,19 +269,25 @@
       headers['Content-Type'] = 'application/json';
       fetchOptions.body = JSON.stringify(options.body);
     }
-    return fetch(url, fetchOptions).then(function (response) {
-      return response.text().then(function (text) {
-        var data = null;
-        try { data = text ? JSON.parse(text) : {}; } catch (error) { data = null; }
-        if (!response.ok || !data || data.ok === false) {
-          var message = data && data.error ? data.error : 'BrightPath could not complete that request. Please try again.';
-          var problem = new Error(message);
-          problem.status = response.status;
-          throw problem;
-        }
-        return data;
+    function call(allowUnlock) {
+      return fetch(url, fetchOptions).then(function (response) {
+        return response.text().then(function (text) {
+          if (allowUnlock && isHostChallenge(response, text)) {
+            return unlockHostChallenge().then(function () { return call(false); });
+          }
+          var data = null;
+          try { data = text ? JSON.parse(text) : {}; } catch (error) { data = null; }
+          if (!response.ok || !data || data.ok === false) {
+            var message = data && data.error ? data.error : 'BrightPath could not complete that request. Please try again.';
+            var problem = new Error(message);
+            problem.status = response.status;
+            throw problem;
+          }
+          return data;
+        });
       });
-    }).catch(function (error) {
+    }
+    return call(true).catch(function (error) {
       if (!error.status) {
         error = new Error('We could not reach BrightPath. Check your internet connection and try again.');
       }
