@@ -281,7 +281,11 @@ function current_user(mysqli $db, bool $required = true)
         }
         return null;
     }
-    db_exec($db, 'UPDATE api_tokens SET last_used_at = UTC_TIMESTAMP() WHERE token_hash = ?', 's', array($tokenHash));
+    try {
+        db_exec($db, 'UPDATE api_tokens SET last_used_at = UTC_TIMESTAMP() WHERE token_hash = ?', 's', array($tokenHash));
+    } catch (Throwable $ignore) {
+        /* Older databases may not have last_used_at yet; session tracking is optional. */
+    }
     return $user;
 }
 
