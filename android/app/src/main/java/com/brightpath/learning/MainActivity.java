@@ -98,6 +98,8 @@ public final class MainActivity extends FragmentActivity {
                 Uri uri = request.getUrl();
                 if ("appassets.androidplatform.net".equals(uri.getHost())
                         && "https".equals(uri.getScheme())) return false;
+                if ("brightpath.gt.tc".equals(uri.getHost())
+                        && "https".equals(uri.getScheme())) return false;
                 if ("https".equals(uri.getScheme()) || "http".equals(uri.getScheme())) {
                     try {
                         startActivity(new Intent(Intent.ACTION_VIEW, uri));
@@ -125,7 +127,7 @@ public final class MainActivity extends FragmentActivity {
                 return launchFilePicker(params);
             }
         });
-        webView.loadUrl("https://appassets.androidplatform.net/assets/www/app.html");
+        webView.loadUrl("https://brightpath.gt.tc/app.html");
     }
 
     @Override
