@@ -17,7 +17,16 @@ const BP_ROLES = array('student', 'parent', 'tutor', 'school_admin', 'admin');
 const BP_AVATARS = array('star', 'rocket', 'book', 'fox', 'panda', 'owl', 'cat', 'robot', 'flower', 'moon');
 const BP_LESSON_ICONS = array('star', 'book', 'leaf', 'sparkle', 'chart', 'pencil', 'rocket', 'trophy', 'heart', 'people', 'game');
 const BP_THEMES = array('purple', 'mint', 'orange', 'peach', 'blue', 'yellow');
-const BP_GAMES = array('math', 'memory', 'words', 'focus');
+const BP_GAMES = array('math', 'memory', 'words', 'focus', 'science', 'geography', 'puzzle');
+const BP_GAME_SUBJECTS = array(
+    'math' => 'Mathematics',
+    'memory' => 'Memory',
+    'words' => 'English',
+    'focus' => 'Focus',
+    'science' => 'Science',
+    'geography' => 'Geography',
+    'puzzle' => 'Puzzles',
+);
 
 $BP_CONFIG = array();
 $BP_DB = null;
@@ -516,6 +525,535 @@ function json_choices($value): array
     }
     $decoded = json_decode((string)$value, true);
     return is_array($decoded) ? $decoded : array();
+}
+
+/* -------------------------------------------------------------------------
+ * Learning Games & Fun Zone helpers
+ * ---------------------------------------------------------------------- */
+
+function grade_band(int $grade): int
+{
+    if ($grade <= 2) {
+        return 1;
+    }
+    if ($grade <= 5) {
+        return 2;
+    }
+    return 3;
+}
+
+function seed_int(string $seed, int $index, int $max): int
+{
+    if ($max < 1) {
+        return 0;
+    }
+    $hex = substr(hash('sha256', $seed . '|' . $index), 0, 8);
+    return (int)(hexdec($hex) % $max);
+}
+
+function day_pick(array $items, int $count, string $seed): array
+{
+    if (count($items) <= $count) {
+        return array_values($items);
+    }
+    $keyed = array();
+    foreach ($items as $index => $item) {
+        $keyed[] = array('key' => hash('sha256', $seed . '|' . $index), 'item' => $item);
+    }
+    usort($keyed, function ($a, $b) {
+        return strcmp($a['key'], $b['key']);
+    });
+    $picked = array();
+    foreach (array_slice($keyed, 0, $count) as $entry) {
+        $picked[] = $entry['item'];
+    }
+    return $picked;
+}
+
+function bp_q(string $prompt, array $choices, int $correct, string $explanation, string $subject): array
+{
+    return array(
+        'prompt' => $prompt,
+        'choices' => array_values($choices),
+        'correct' => $correct,
+        'explanation' => $explanation,
+        'subject' => $subject,
+    );
+}
+
+function daily_math_questions(int $band, string $seed): array
+{
+    $questions = array();
+    $used = array();
+    for ($index = 0; $index < 12 && count($questions) < 6; $index++) {
+        $roll = seed_int($seed, $index * 7 + 1, 100);
+        if ($band === 1) {
+            if ($roll < 60) {
+                $a = 2 + seed_int($seed, $index * 7 + 2, 9);
+                $b = 2 + seed_int($seed, $index * 7 + 3, 9);
+                $answer = $a + $b;
+                $prompt = 'What is ' . $a . ' + ' . $b . '?';
+                $wrong = array($answer + 1, $answer - 1, $answer + 2);
+            } else {
+                $a = 6 + seed_int($seed, $index * 7 + 2, 14);
+                $b = 1 + seed_int($seed, $index * 7 + 3, 5);
+                $answer = $a - $b;
+                $prompt = 'What is ' . $a . ' - ' . $b . '?';
+                $wrong = array($answer + 1, $answer - 1, $answer + 2);
+            }
+        } elseif ($band === 2) {
+            if ($roll < 40) {
+                $a = 2 + seed_int($seed, $index * 7 + 2, 9);
+                $b = 2 + seed_int($seed, $index * 7 + 3, 9);
+                $answer = $a * $b;
+                $prompt = 'What is ' . $a . ' x ' . $b . '?';
+                $wrong = array($answer + $a, $answer - $a, $answer + $b);
+            } elseif ($roll < 70) {
+                $b = 2 + seed_int($seed, $index * 7 + 2, 8);
+                $answer = 2 + seed_int($seed, $index * 7 + 3, 9);
+                $a = $b * $answer;
+                $prompt = 'What is ' . $a . ' / ' . $b . '?';
+                $wrong = array($answer + 1, $answer - 1, $answer + 2);
+            } else {
+                $a = 12 + seed_int($seed, $index * 7 + 2, 45);
+                $b = 12 + seed_int($seed, $index * 7 + 3, 45);
+                $answer = $a + $b;
+                $prompt = 'What is ' . $a . ' + ' . $b . '?';
+                $wrong = array($answer + 10, $answer - 10, $answer + 1);
+            }
+        } else {
+            if ($roll < 35) {
+                $percent = array(10, 20, 25, 50)[seed_int($seed, $index * 7 + 2, 4)];
+                $base = array(40, 60, 80, 100, 120)[seed_int($seed, $index * 7 + 3, 5)];
+                $answer = (int)round($base * $percent / 100);
+                $prompt = 'What is ' . $percent . '% of ' . $base . '?';
+                $wrong = array($answer + 5, max(0, $answer - 5), $answer + 10);
+            } elseif ($roll < 70) {
+                $a = 2 + seed_int($seed, $index * 7 + 2, 8);
+                $b = 2 + seed_int($seed, $index * 7 + 3, 9);
+                $total = $a * $b + seed_int($seed, $index * 7 + 4, 5);
+                $answer = $b;
+                $prompt = 'Solve for x: ' . $a . 'x + ' . ($total - $a * $b) . ' = ' . $total . '. What is x?';
+                $wrong = array($b + 1, $b - 1, $b + 2);
+            } else {
+                $a = 3 + seed_int($seed, $index * 7 + 2, 8);
+                $b = 3 + seed_int($seed, $index * 7 + 3, 8);
+                $answer = $a * $b;
+                $prompt = 'A rectangle is ' . $a . ' cm by ' . $b . ' cm. What is its area in square centimetres?';
+                $wrong = array($answer + $a, $answer - $a, 2 * ($a + $b));
+            }
+        }
+        if (isset($used[$prompt])) {
+            continue;
+        }
+        $used[$prompt] = true;
+        $choices = array($answer);
+        foreach ($wrong as $value) {
+            if ($value !== $answer && $value >= 0 && !in_array($value, $choices, true)) {
+                $choices[] = $value;
+            }
+            if (count($choices) >= 4) {
+                break;
+            }
+        }
+        $fill = 1;
+        while (count($choices) < 4) {
+            $candidate = $answer + $fill;
+            if (!in_array($candidate, $choices, true)) {
+                $choices[] = $candidate;
+            }
+            $fill++;
+        }
+        shuffle($choices);
+        $questions[] = bp_q($prompt, $choices, (int)array_search($answer, $choices, true), 'Work it out step by step and check your answer.', 'Mathematics');
+    }
+    return $questions;
+}
+
+function bp_question_bank(string $subject, int $band): array
+{
+    if ($subject === 'science') {
+        if ($band === 1) {
+            return array(
+                bp_q('Which part of a plant takes in water?', array('Roots', 'Leaves', 'Flower', 'Stem'), 0, 'Roots drink water from the soil.', 'Science'),
+                bp_q('What do we call a baby cat?', array('Kitten', 'Puppy', 'Calf', 'Chick'), 0, 'A baby cat is a kitten.', 'Science'),
+                bp_q('Which animal lives in water?', array('Fish', 'Lion', 'Camel', 'Goat'), 0, 'Fish live in water and use gills to breathe.', 'Science'),
+                bp_q('What do plants need to grow?', array('Sunlight', 'Sweets', 'Plastic', 'Soap'), 0, 'Plants need sunlight, water and air.', 'Science'),
+                bp_q('How many legs does a dog have?', array('Four', 'Two', 'Six', 'Eight'), 0, 'Dogs are four-legged animals.', 'Science'),
+                bp_q('Which sense do we use to smell?', array('Nose', 'Eyes', 'Ears', 'Feet'), 0, 'The nose helps us smell.', 'Science'),
+                bp_q('What is the Sun?', array('A star', 'A planet', 'A moon', 'A cloud'), 0, 'The Sun is the star closest to Earth.', 'Science'),
+                bp_q('Which one is a fruit?', array('Mango', 'Carrot', 'Potato', 'Cabbage'), 0, 'A mango is a fruit.', 'Science'),
+            );
+        }
+        if ($band === 2) {
+            return array(
+                bp_q('Which organ pumps blood around the body?', array('Heart', 'Lungs', 'Brain', 'Stomach'), 0, 'The heart pumps blood through the body.', 'Science'),
+                bp_q('Which gas do plants take in to make food?', array('Carbon dioxide', 'Oxygen', 'Nitrogen', 'Helium'), 0, 'Plants take in carbon dioxide during photosynthesis.', 'Science'),
+                bp_q('Which planet is closest to the Sun?', array('Mercury', 'Venus', 'Earth', 'Mars'), 0, 'Mercury is the closest planet to the Sun.', 'Science'),
+                bp_q('What is it called when liquid water turns into vapour?', array('Evaporation', 'Condensation', 'Freezing', 'Melting'), 0, 'Heat causes evaporation.', 'Science'),
+                bp_q('Which body part helps you breathe?', array('Lungs', 'Heart', 'Liver', 'Kidney'), 0, 'The lungs take oxygen from the air.', 'Science'),
+                bp_q('What do we call animals that eat only plants?', array('Herbivores', 'Carnivores', 'Omnivores', 'Insects'), 0, 'Herbivores eat plants.', 'Science'),
+                bp_q('Which force pulls objects towards the Earth?', array('Gravity', 'Friction', 'Magnetism', 'Wind'), 0, 'Gravity pulls objects towards Earth.', 'Science'),
+                bp_q('Which is the largest planet?', array('Jupiter', 'Earth', 'Mars', 'Venus'), 0, 'Jupiter is the largest planet in our solar system.', 'Science'),
+            );
+        }
+        return array(
+            bp_q('What is the basic unit of life?', array('Cell', 'Atom', 'Organ', 'Tissue'), 0, 'All living things are made of cells.', 'Science'),
+            bp_q('Which system carries oxygen around the body?', array('Circulatory system', 'Digestive system', 'Skeletal system', 'Nervous system'), 0, 'The circulatory system moves blood and oxygen.', 'Science'),
+            bp_q('What is the chemical symbol for water?', array('H2O', 'CO2', 'O2', 'NaCl'), 0, 'Water is made of two hydrogen atoms and one oxygen atom.', 'Science'),
+            bp_q('Which planet is known as the Red Planet?', array('Mars', 'Venus', 'Jupiter', 'Mercury'), 0, 'Mars looks red because of iron oxide in its soil.', 'Science'),
+            bp_q('What process do plants use to make food?', array('Photosynthesis', 'Digestion', 'Respiration', 'Evaporation'), 0, 'Plants use sunlight, water and carbon dioxide.', 'Science'),
+            bp_q('Which force keeps planets in orbit around the Sun?', array('Gravity', 'Friction', 'Magnetism', 'Air resistance'), 0, 'Gravity keeps planets in orbit.', 'Science'),
+            bp_q('Which part of a cell controls its activities?', array('Nucleus', 'Cell wall', 'Vacuole', 'Cytoplasm'), 0, 'The nucleus contains genetic material and controls the cell.', 'Science'),
+            bp_q('What is the SI unit of force?', array('Newton', 'Joule', 'Watt', 'Metre'), 0, 'Force is measured in newtons.', 'Science'),
+        );
+    }
+
+    if ($subject === 'geography') {
+        if ($band === 1) {
+            return array(
+                bp_q('Which one is a continent?', array('Africa', 'Kenya', 'Nairobi', 'Mombasa'), 0, 'Africa is a continent.', 'Geography'),
+                bp_q('What is the capital city of Kenya?', array('Nairobi', 'Mombasa', 'Kisumu', 'Nakuru'), 0, 'Nairobi is the capital of Kenya.', 'Geography'),
+                bp_q('Which one is an ocean?', array('Indian Ocean', 'Mount Kenya', 'Lake Victoria', 'Great Rift Valley'), 0, 'The Indian Ocean is an ocean.', 'Geography'),
+                bp_q('How many continents are there?', array('Seven', 'Five', 'Three', 'Ten'), 0, 'There are seven continents.', 'Geography'),
+                bp_q('Which is the largest hot desert in Africa?', array('Sahara', 'Kalahari', 'Namib', 'Gobi'), 0, 'The Sahara is the largest hot desert in Africa.', 'Geography'),
+                bp_q('Which country is famous for the Eiffel Tower?', array('France', 'Kenya', 'Brazil', 'Japan'), 0, 'The Eiffel Tower is in Paris, France.', 'Geography'),
+                bp_q('In which direction does the sun rise?', array('East', 'West', 'North', 'South'), 0, 'The sun rises in the east.', 'Geography'),
+                bp_q('Which one is a country in East Africa?', array('Kenya', 'India', 'Canada', 'Spain'), 0, 'Kenya is in East Africa.', 'Geography'),
+            );
+        }
+        if ($band === 2) {
+            return array(
+                bp_q('Which is the longest river in Africa?', array('Nile', 'Congo', 'Niger', 'Zambezi'), 0, 'The Nile is the longest river in Africa.', 'Geography'),
+                bp_q('Which ocean borders Kenya to the east?', array('Indian Ocean', 'Atlantic Ocean', 'Pacific Ocean', 'Arctic Ocean'), 0, 'Kenya borders the Indian Ocean.', 'Geography'),
+                bp_q('What is the capital of Uganda?', array('Kampala', 'Kigali', 'Dodoma', 'Lusaka'), 0, 'Kampala is the capital of Uganda.', 'Geography'),
+                bp_q('Which continent is Brazil in?', array('South America', 'Africa', 'Asia', 'Europe'), 0, 'Brazil is in South America.', 'Geography'),
+                bp_q('Which line divides the Earth into north and south?', array('Equator', 'Prime Meridian', 'Tropic of Cancer', 'International Date Line'), 0, 'The Equator divides north and south.', 'Geography'),
+                bp_q('Which is the highest mountain in Africa?', array('Mount Kilimanjaro', 'Mount Kenya', 'Mount Elgon', 'Mount Stanley'), 0, 'Mount Kilimanjaro is the highest in Africa.', 'Geography'),
+                bp_q('Which country has fifty stars on its flag?', array('United States', 'Kenya', 'France', 'Japan'), 0, 'The United States flag has fifty stars.', 'Geography'),
+                bp_q('Which is the largest ocean?', array('Pacific Ocean', 'Indian Ocean', 'Atlantic Ocean', 'Arctic Ocean'), 0, 'The Pacific is the largest ocean.', 'Geography'),
+            );
+        }
+        return array(
+            bp_q('What is the capital of Japan?', array('Tokyo', 'Beijing', 'Seoul', 'Bangkok'), 0, 'Tokyo is the capital of Japan.', 'Geography'),
+            bp_q('Which is the largest cold desert?', array('Antarctic Desert', 'Sahara', 'Gobi', 'Kalahari'), 0, 'Antarctica is the largest cold desert.', 'Geography'),
+            bp_q('Which African river flows into the Mediterranean Sea?', array('Nile', 'Congo', 'Niger', 'Orange'), 0, 'The Nile flows north into the Mediterranean Sea.', 'Geography'),
+            bp_q('Which continent has the most countries?', array('Africa', 'Europe', 'Asia', 'South America'), 0, 'Africa has the most countries.', 'Geography'),
+            bp_q('What is the study of maps called?', array('Cartography', 'Geology', 'Biology', 'Astronomy'), 0, 'Cartography is map making and study.', 'Geography'),
+            bp_q('Which country is home to the Great Wall?', array('China', 'India', 'Japan', 'Egypt'), 0, 'The Great Wall is in China.', 'Geography'),
+            bp_q('What is the capital of Australia?', array('Canberra', 'Sydney', 'Melbourne', 'Perth'), 0, 'Canberra is the capital of Australia.', 'Geography'),
+            bp_q('Which ocean lies between Africa and Australia?', array('Indian Ocean', 'Pacific Ocean', 'Atlantic Ocean', 'Southern Ocean'), 0, 'The Indian Ocean lies between them.', 'Geography'),
+        );
+    }
+
+    if ($subject === 'puzzle') {
+        if ($band === 1) {
+            return array(
+                bp_q('What comes next? 2, 4, 6, 8, ___', array('10', '9', '12', '7'), 0, 'The numbers grow by two.', 'Puzzles'),
+                bp_q('What comes next? Circle, square, circle, square, ___', array('Circle', 'Square', 'Triangle', 'Star'), 0, 'The pattern repeats circle then square.', 'Puzzles'),
+                bp_q('Which shape has three sides?', array('Triangle', 'Square', 'Circle', 'Rectangle'), 0, 'A triangle has three sides.', 'Puzzles'),
+                bp_q('What comes next? 1, 3, 5, 7, ___', array('9', '8', '10', '11'), 0, 'The numbers grow by two.', 'Puzzles'),
+                bp_q('What letter comes after D?', array('E', 'C', 'F', 'B'), 0, 'The alphabet goes A, B, C, D, E.', 'Puzzles'),
+                bp_q('Which one is different?', array('Carrot', 'Apple', 'Banana', 'Mango'), 0, 'Carrot is a vegetable; the others are fruits.', 'Puzzles'),
+                bp_q('What comes next? 10, 9, 8, 7, ___', array('6', '5', '8', '9'), 0, 'The numbers go down by one.', 'Puzzles'),
+                bp_q('What comes next? Red, blue, red, blue, ___', array('Red', 'Blue', 'Green', 'Yellow'), 0, 'The pattern repeats red then blue.', 'Puzzles'),
+            );
+        }
+        if ($band === 2) {
+            return array(
+                bp_q('What comes next? 3, 6, 9, 12, ___', array('15', '14', '16', '18'), 0, 'The numbers grow by three.', 'Puzzles'),
+                bp_q('What comes next? 1, 4, 9, 16, ___', array('25', '20', '24', '36'), 0, 'These are square numbers.', 'Puzzles'),
+                bp_q('What comes next? 2, 3, 5, 7, 11, ___', array('13', '12', '14', '15'), 0, 'These are prime numbers.', 'Puzzles'),
+                bp_q('Which one does not belong?', array('Cube', 'Square', 'Circle', 'Triangle'), 0, 'Cube is a 3D shape; the others are flat shapes.', 'Puzzles'),
+                bp_q('If Monday is day 1, what is day 5?', array('Friday', 'Thursday', 'Saturday', 'Sunday'), 0, 'Monday, Tuesday, Wednesday, Thursday, Friday.', 'Puzzles'),
+                bp_q('What comes next? 1, 1, 2, 3, 5, 8, ___', array('13', '11', '12', '10'), 0, 'Add the two previous numbers.', 'Puzzles'),
+                bp_q('Which shape has six sides?', array('Hexagon', 'Pentagon', 'Octagon', 'Square'), 0, 'A hexagon has six sides.', 'Puzzles'),
+                bp_q('What comes next? 100, 90, 80, 70, ___', array('60', '50', '65', '75'), 0, 'The numbers go down by ten.', 'Puzzles'),
+            );
+        }
+        return array(
+            bp_q('What comes next? 2, 6, 12, 20, 30, ___', array('42', '40', '36', '44'), 0, 'The gaps grow by two each time.', 'Puzzles'),
+            bp_q('What comes next? 1, 8, 27, 64, ___', array('125', '100', '81', '144'), 0, 'These are cube numbers.', 'Puzzles'),
+            bp_q('What comes next? 3, 7, 15, 31, ___', array('63', '62', '47', '64'), 0, 'Double the number and add one.', 'Puzzles'),
+            bp_q('If today is Wednesday, what day is it ten days later?', array('Saturday', 'Friday', 'Sunday', 'Thursday'), 0, 'Wednesday plus seven days is Wednesday, then three more days is Saturday.', 'Puzzles'),
+            bp_q('What comes next? J, F, M, A, M, J, J, A, S, O, N, ___', array('D', 'E', 'C', 'B'), 0, 'These are the first letters of the months.', 'Puzzles'),
+            bp_q('What comes next? 5, 10, 20, 40, ___', array('80', '60', '50', '100'), 0, 'Each number doubles.', 'Puzzles'),
+            bp_q('Which number does not belong? 4, 9, 16, 20, 25', array('20', '4', '9', '25'), 0, 'All the others are perfect squares.', 'Puzzles'),
+            bp_q('A clock shows 3:00. What is the angle between the hands?', array('90 degrees', '45 degrees', '180 degrees', '60 degrees'), 0, 'The hands are three hours apart, and each hour is 30 degrees.', 'Puzzles'),
+        );
+    }
+
+    if ($subject === 'reading') {
+        if ($band === 1) {
+            return array(
+                bp_q('What is the opposite of big?', array('Small', 'Tall', 'Fast', 'Loud'), 0, 'Big and small are opposites.', 'Reading'),
+                bp_q('What is a baby dog called?', array('Puppy', 'Kitten', 'Calf', 'Chick'), 0, 'A baby dog is a puppy.', 'Reading'),
+                bp_q('Which word rhymes with cat?', array('Hat', 'Dog', 'Sun', 'Cup'), 0, 'Cat and hat rhyme.', 'Reading'),
+                bp_q('What is the plural of box?', array('Boxes', 'Boxs', 'Boxies', 'Box'), 0, 'Add es to make boxes.', 'Reading'),
+                bp_q('Complete the sentence: The sun is ___.', array('Hot', 'Cold', 'Wet', 'Soft'), 0, 'The sun gives heat and light.', 'Reading'),
+            );
+        }
+        if ($band === 2) {
+            return array(
+                bp_q('Which word means the same as happy?', array('Glad', 'Sad', 'Angry', 'Tired'), 0, 'Glad is a synonym for happy.', 'Reading'),
+                bp_q('What is the opposite of brave?', array('Afraid', 'Strong', 'Kind', 'Quick'), 0, 'Afraid is the opposite of brave.', 'Reading'),
+                bp_q('Which word is a noun?', array('Table', 'Run', 'Quickly', 'Happy'), 0, 'A noun names a person, place or thing.', 'Reading'),
+                bp_q('Which sentence is correct?', array('The dogs are barking.', 'The dogs is barking.', 'The dog are barking.', 'The dogs be barking.'), 0, 'Dogs is plural, so we use are.', 'Reading'),
+                bp_q('What does the prefix un- mean in unhappy?', array('Not', 'Very', 'Again', 'Before'), 0, 'Un- usually means not.', 'Reading'),
+            );
+        }
+        return array(
+            bp_q('A comparison using like or as is called a...', array('Simile', 'Metaphor', 'Rhyme', 'Pun'), 0, 'A simile compares using like or as.', 'Reading'),
+            bp_q('Which word is an adjective?', array('Gentle', 'Run', 'Quickly', 'Table'), 0, 'An adjective describes a noun.', 'Reading'),
+            bp_q('The main idea of a paragraph is...', array('What it is mostly about', 'The last word', 'The longest sentence', 'The title only'), 0, 'The main idea is the big point.', 'Reading'),
+            bp_q('Choose the correct spelling.', array('Necessary', 'Neccessary', 'Necesary', 'Necessery'), 0, 'Necessary has one c and two s letters.', 'Reading'),
+            bp_q('A word that means the opposite is called an...', array('Antonym', 'Synonym', 'Adverb', 'Acronym'), 0, 'An antonym is an opposite word.', 'Reading'),
+        );
+    }
+
+    return array();
+}
+
+function daily_quiz_questions(int $grade, string $date): array
+{
+    $band = grade_band($grade);
+    $pool = array_merge(
+        daily_math_questions($band, 'math-' . $date . '-' . $band),
+        bp_question_bank('reading', $band),
+        bp_question_bank('science', $band),
+        bp_question_bank('geography', $band),
+        bp_question_bank('puzzle', $band)
+    );
+    $picked = day_pick($pool, 10, 'daily-quiz-' . $date . '-' . $band);
+    if (count($picked) < 10) {
+        while (count($picked) < 10 && count($pool) > 0) {
+            $picked[] = $pool[count($picked) % count($pool)];
+        }
+    }
+    $questions = array();
+    foreach ($picked as $index => $question) {
+        $question['id'] = $index + 1;
+        $questions[] = $question;
+    }
+    return $questions;
+}
+
+function practice_questions(string $game, int $grade): array
+{
+    $band = grade_band($grade);
+    $pool = bp_question_bank($game, $band);
+    shuffle($pool);
+    $questions = array_slice($pool, 0, 8);
+    foreach ($questions as $index => $question) {
+        $questions[$index]['id'] = $index + 1;
+    }
+    return $questions;
+}
+
+function bp_treasure_bank(int $band): array
+{
+    if ($band === 1) {
+        return array(
+            bp_q('I have four legs but I cannot walk. What am I?', array('A table', 'A dog', 'A bird', 'A car'), 0, 'A table has legs but does not walk.', 'Riddles'),
+            bp_q('I am yellow and monkeys love me. What am I?', array('A banana', 'An orange', 'A carrot', 'A lemon'), 0, 'Monkeys love bananas.', 'Riddles'),
+            bp_q('I have hands and a face but no arms. What am I?', array('A clock', 'A chair', 'A tree', 'A book'), 0, 'A clock has hands and a face.', 'Riddles'),
+            bp_q('I shine in the sky during the day. What am I?', array('The sun', 'The moon', 'A star', 'A lamp'), 0, 'The sun shines during the day.', 'Riddles'),
+            bp_q('I am used to write and I can be sharpened. What am I?', array('A pencil', 'A ruler', 'A book', 'A bag'), 0, 'Pencils can be sharpened.', 'Riddles'),
+            bp_q('I have leaves but I am not a tree. What am I?', array('A book', 'A flower', 'A bush', 'A garden'), 0, 'Books have pages called leaves.', 'Riddles'),
+            bp_q('I am cold, white and fall from clouds. What am I?', array('Snow', 'Rain', 'Sand', 'Sugar'), 0, 'Snow falls from clouds when it is cold.', 'Riddles'),
+        );
+    }
+    if ($band === 2) {
+        return array(
+            bp_q('I have cities but no houses, roads but no cars. What am I?', array('A map', 'A country', 'A village', 'A school'), 0, 'A map shows cities and roads.', 'Riddles'),
+            bp_q('I get wetter the more I dry. What am I?', array('A towel', 'A sponge', 'A bucket', 'A cloth'), 0, 'A towel absorbs water as it dries you.', 'Riddles'),
+            bp_q('I have a neck but no head. What am I?', array('A bottle', 'A shirt', 'A tree', 'A bird'), 0, 'A bottle has a neck.', 'Riddles'),
+            bp_q('The more you take, the more you leave behind. What are they?', array('Footsteps', 'Stones', 'Coins', 'Leaves'), 0, 'Footsteps are left behind as you walk.', 'Riddles'),
+            bp_q('I am full of holes but still hold water. What am I?', array('A sponge', 'A net', 'A sieve', 'A basket'), 0, 'A sponge holds water in its holes.', 'Riddles'),
+            bp_q('I have keys but no locks. What am I?', array('A piano', 'A door', 'A car', 'A box'), 0, 'A piano has keys.', 'Riddles'),
+            bp_q('I am always in front of you but you cannot see me. What am I?', array('The future', 'The wind', 'The sun', 'A shadow'), 0, 'The future is always ahead.', 'Riddles'),
+        );
+    }
+    return array(
+        bp_q('I speak without a mouth and hear without ears. What am I?', array('An echo', 'A radio', 'A phone', 'A drum'), 0, 'An echo repeats sound.', 'Riddles'),
+        bp_q('I have no life but I can die. What am I?', array('A battery', 'A plant', 'A stone', 'A cloud'), 0, 'A battery dies when it runs out.', 'Riddles'),
+        bp_q('What has to be broken before you can use it?', array('An egg', 'A pencil', 'A window', 'A stick'), 0, 'You break an egg to cook it.', 'Riddles'),
+        bp_q('I am not alive but I grow. I have no lungs but need air. What am I?', array('Fire', 'A tree', 'A river', 'A mountain'), 0, 'Fire grows and needs air.', 'Riddles'),
+        bp_q('What can travel around the world while staying in a corner?', array('A stamp', 'A coin', 'A map', 'A letter'), 0, 'A stamp stays in the corner of an envelope.', 'Riddles'),
+        bp_q('I am light as a feather yet cannot be held for long. What am I?', array('Breath', 'A leaf', 'A cloud', 'Paper'), 0, 'You cannot hold your breath for long.', 'Riddles'),
+        bp_q('The more you remove, the bigger I get. What am I?', array('A hole', 'A pile', 'A box', 'A shadow'), 0, 'A hole gets bigger as you dig.', 'Riddles'),
+    );
+}
+
+function daily_treasure_clues(int $grade, string $date): array
+{
+    $band = grade_band($grade);
+    return day_pick(bp_treasure_bank($band), 5, 'treasure-' . $date . '-' . $band);
+}
+
+function fun_profile(mysqli $db, int $studentId): array
+{
+    $row = db_one($db, 'SELECT * FROM student_fun WHERE student_id = ? LIMIT 1', 'i', array($studentId));
+    if (!$row) {
+        db_exec($db, 'INSERT IGNORE INTO student_fun (student_id) VALUES (?)', 'i', array($studentId));
+        $row = db_one($db, 'SELECT * FROM student_fun WHERE student_id = ? LIMIT 1', 'i', array($studentId));
+    }
+    $today = gmdate('Y-m-d');
+    if (!$row || (string)$row['water_reset_on'] !== $today) {
+        db_exec($db, 'UPDATE student_fun SET water = 3, water_reset_on = ? WHERE student_id = ?', 'si', array($today, $studentId));
+        if ($row) {
+            $row['water'] = 3;
+            $row['water_reset_on'] = $today;
+        }
+    }
+    return $row ?: array('student_id' => $studentId, 'stars' => 0, 'seeds' => 5, 'water' => 3, 'theme' => 'default');
+}
+
+function add_stars(mysqli $db, int $studentId, int $amount, string $reason, string $detail = '', string $reference = ''): array
+{
+    if ($amount !== 0) {
+        db_exec(
+            $db,
+            'INSERT INTO star_transactions (student_id, amount, reason, detail, reference) VALUES (?, ?, ?, ?, ?)',
+            'iisss',
+            array($studentId, $amount, clean_text($reason, 40), clean_text($detail, 180), clean_text($reference, 80))
+        );
+        if ($amount > 0) {
+            db_exec($db, 'UPDATE student_fun SET stars = stars + ? WHERE student_id = ?', 'ii', array($amount, $studentId));
+        } else {
+            db_exec($db, 'UPDATE student_fun SET stars = GREATEST(0, stars - ?) WHERE student_id = ?', 'ii', array(abs($amount), $studentId));
+        }
+    }
+    $profile = fun_profile($db, $studentId);
+    if ((int)$profile['stars'] >= 100) {
+        award_badge($db, $studentId, 'star_collector');
+    }
+    return array(
+        'balance' => (int)$profile['stars'],
+        'seeds' => (int)$profile['seeds'],
+        'water' => (int)$profile['water'],
+        'theme' => (string)$profile['theme'],
+    );
+}
+
+function treasure_solved(array $row): array
+{
+    if (!$row || empty($row['payload_json'])) {
+        return array();
+    }
+    $payload = json_decode((string)$row['payload_json'], true);
+    if (!is_array($payload) || !isset($payload['solved']) || !is_array($payload['solved'])) {
+        return array();
+    }
+    $solved = array();
+    foreach ($payload['solved'] as $index) {
+        $solved[] = (int)$index;
+    }
+    sort($solved);
+    return array_values(array_unique($solved));
+}
+
+function fun_shop_catalog(): array
+{
+    return array(
+        array('code' => 'hat_star', 'title' => 'Star cap', 'kind' => 'avatar', 'icon' => 'star', 'price' => 30, 'description' => 'A shiny cap for your learning avatar.'),
+        array('code' => 'glasses_round', 'title' => 'Clever glasses', 'kind' => 'avatar', 'icon' => 'eye', 'price' => 40, 'description' => 'Look ready for any learning adventure.'),
+        array('code' => 'cape_hero', 'title' => 'Hero cape', 'kind' => 'avatar', 'icon' => 'rocket', 'price' => 60, 'description' => 'A cape for brave learners.'),
+        array('code' => 'crown_gold', 'title' => 'Golden crown', 'kind' => 'avatar', 'icon' => 'trophy', 'price' => 80, 'description' => 'For a learner who keeps growing.'),
+        array('code' => 'garden_gnome', 'title' => 'Garden gnome', 'kind' => 'garden', 'icon' => 'heart', 'price' => 35, 'description' => 'A friendly helper for your garden.'),
+        array('code' => 'garden_lantern', 'title' => 'Garden lantern', 'kind' => 'garden', 'icon' => 'sun', 'price' => 45, 'description' => 'A warm light for evening learning.'),
+        array('code' => 'theme_ocean', 'title' => 'Ocean theme', 'kind' => 'theme', 'icon' => 'cloud', 'price' => 40, 'description' => 'A calm blue Fun Zone theme.'),
+        array('code' => 'theme_sunset', 'title' => 'Sunset theme', 'kind' => 'theme', 'icon' => 'sun', 'price' => 40, 'description' => 'A warm sunset Fun Zone theme.'),
+        array('code' => 'theme_forest', 'title' => 'Forest theme', 'kind' => 'theme', 'icon' => 'leaf', 'price' => 40, 'description' => 'A fresh green Fun Zone theme.'),
+    );
+}
+
+function fun_shop_item(string $code)
+{
+    foreach (fun_shop_catalog() as $item) {
+        if ($item['code'] === $code) {
+            return $item;
+        }
+    }
+    return null;
+}
+
+function fun_plant_catalog(): array
+{
+    return array(
+        'flower' => array('title' => 'Sunny flower', 'icon' => 'sun', 'color' => 'yellow'),
+        'tree' => array('title' => 'Kind tree', 'icon' => 'leaf', 'color' => 'mint'),
+        'vegetable' => array('title' => 'Veggie patch', 'icon' => 'heart', 'color' => 'mint'),
+        'cactus' => array('title' => 'Little cactus', 'icon' => 'sparkle', 'color' => 'blue'),
+    );
+}
+
+function fun_report(mysqli $db, int $studentId, int $days = 7): array
+{
+    $days = max(1, min(60, $days));
+    $since = 'DATE_SUB(UTC_DATE(), INTERVAL ' . ($days - 1) . ' DAY)';
+    $plays = db_one(
+        $db,
+        'SELECT COUNT(*) AS total, COALESCE(SUM(duration_seconds), 0) AS seconds FROM game_scores WHERE student_id = ? AND created_at >= ' . $since,
+        'i',
+        array($studentId)
+    );
+    $activity = db_one(
+        $db,
+        "SELECT COALESCE(SUM(minutes), 0) AS minutes FROM learning_activity WHERE student_id = ? AND created_at >= " . $since,
+        'i',
+        array($studentId)
+    );
+    $subjects = db_all(
+        $db,
+        'SELECT subject, COUNT(*) AS plays, COALESCE(SUM(duration_seconds), 0) AS seconds
+         FROM game_scores WHERE student_id = ? AND created_at >= ' . $since . '
+         GROUP BY subject ORDER BY plays DESC, subject ASC',
+        'i',
+        array($studentId)
+    );
+    $stars = db_one(
+        $db,
+        'SELECT COALESCE(SUM(CASE WHEN amount > 0 THEN amount ELSE 0 END), 0) AS earned,
+                COALESCE(SUM(CASE WHEN amount < 0 THEN -amount ELSE 0 END), 0) AS spent
+         FROM star_transactions WHERE student_id = ? AND created_at >= ' . $since,
+        'i',
+        array($studentId)
+    );
+    $garden = db_one(
+        $db,
+        'SELECT COUNT(*) AS plants, COALESCE(SUM(growth >= 5), 0) AS blooms FROM garden_plots WHERE student_id = ?',
+        'i',
+        array($studentId)
+    );
+    $quiz = db_one(
+        $db,
+        "SELECT MAX(score) AS best FROM daily_challenges WHERE student_id = ? AND kind = 'quiz'",
+        'i',
+        array($studentId)
+    );
+    $daily = db_all(
+        $db,
+        "SELECT DATE(created_at) AS day, COALESCE(SUM(minutes), 0) AS minutes,
+                COALESCE(SUM(CASE WHEN activity_type = 'game' THEN 1 ELSE 0 END), 0) AS games
+         FROM learning_activity WHERE student_id = ? AND created_at >= " . $since . '
+         GROUP BY DATE(created_at) ORDER BY day ASC',
+        'i',
+        array($studentId)
+    );
+    return array(
+        'days' => $days,
+        'plays' => $plays ? (int)$plays['total'] : 0,
+        'seconds' => $plays ? (int)$plays['seconds'] : 0,
+        'minutes' => $activity ? (int)$activity['minutes'] : 0,
+        'subjects' => $subjects,
+        'stars_earned' => $stars ? (int)$stars['earned'] : 0,
+        'stars_spent' => $stars ? (int)$stars['spent'] : 0,
+        'plants' => $garden ? (int)$garden['plants'] : 0,
+        'blooms' => $garden ? (int)$garden['blooms'] : 0,
+        'quiz_best' => $quiz && $quiz['best'] !== null ? (int)$quiz['best'] : 0,
+        'daily' => $daily,
+    );
 }
 
 function can_view_student(mysqli $db, array $viewer, int $studentId): bool
@@ -2431,6 +2969,11 @@ try {
                 'i',
                 array((int)$user['id'])
             );
+            $funProfile = fun_profile($BP_DB, (int)$user['id']);
+            $extras['fun'] = array_merge(
+                fun_report($BP_DB, (int)$user['id'], 7),
+                array('stars' => (int)$funProfile['stars'], 'seeds' => (int)$funProfile['seeds'])
+            );
         } elseif ($role === 'parent') {
             $children = db_all(
                 $BP_DB,
@@ -2459,6 +3002,7 @@ try {
                     array($childId, $childId, (int)$child['grade'])
                 );
                 $child['assignments_pending'] = $pending ? (int)$pending['total'] : 0;
+                $child['fun'] = fun_report($BP_DB, $childId, 7);
                 $children[$index] = $child;
             }
             $stats['children'] = count($children);
@@ -2737,12 +3281,15 @@ try {
             'i',
             array($studentId)
         );
+        $funProfile = fun_profile($BP_DB, $studentId);
         respond(200, array(
             'ok' => true,
             'points' => points_total($BP_DB, $studentId),
             'streak' => days_streak($BP_DB, $studentId),
+            'stars' => (int)$funProfile['stars'],
             'lessons' => $completed,
             'activity' => $activity,
+            'fun' => fun_report($BP_DB, $studentId, 7),
         ));
     }
 
@@ -2756,30 +3303,80 @@ try {
         $game = input($body, 'game');
         $score = input_int($body, 'score');
         $duration = input_int($body, 'duration_seconds');
+        $correct = input_int($body, 'correct');
+        $total = input_int($body, 'total_questions');
         if (!in_array($game, BP_GAMES, true) || $score === null || $score < 0 || $score > 10000) {
             fail(422, 'That game score is not valid.');
         }
         $duration = $duration === null ? 0 : max(0, min($duration, 7200));
-        $bestRow = db_one($BP_DB, 'SELECT MAX(score) AS best FROM game_scores WHERE student_id = ? AND game = ?', 'is', array((int)$user['id'], $game));
+        $correct = $correct === null ? 0 : max(0, min($correct, 50));
+        $total = $total === null ? 0 : max(0, min($total, 50));
+        if ($total > 0 && $correct > $total) {
+            $correct = $total;
+        }
+        if ($total > 0 && $score > $total * 20) {
+            $score = $total * 20;
+        }
+        $studentId = (int)$user['id'];
+        fun_profile($BP_DB, $studentId);
+        $subject = BP_GAME_SUBJECTS[$game];
+        $bestRow = db_one($BP_DB, 'SELECT MAX(score) AS best FROM game_scores WHERE student_id = ? AND game = ?', 'is', array($studentId, $game));
         $previousBest = $bestRow && $bestRow['best'] !== null ? (int)$bestRow['best'] : 0;
+        $newBest = $score > $previousBest;
+        $pointsAwarded = $newBest ? 10 : 0;
+        $minutes = max(1, (int)round($duration / 60));
+
+        $earnedTodayRow = db_one(
+            $BP_DB,
+            "SELECT COALESCE(SUM(amount), 0) AS total FROM star_transactions
+             WHERE student_id = ? AND reason = 'game' AND amount > 0 AND created_at >= UTC_DATE()",
+            'i',
+            array($studentId)
+        );
+        $earnedToday = $earnedTodayRow ? (int)$earnedTodayRow['total'] : 0;
+        $starAward = $newBest ? 3 : 1;
+        if ($total > 0 && $correct * 100 >= $total * 80) {
+            $starAward += 1;
+        }
+        $starAward = max(0, min($starAward, 15 - $earnedToday));
+
+        $seedAward = $total > 0 ? max(1, (int)floor($correct / 2)) : ($newBest ? 1 : 0);
+        $seedAward = max(0, min($seedAward, 5));
+        if ($seedAward > 0) {
+            db_exec($BP_DB, 'UPDATE student_fun SET seeds = LEAST(99, seeds + ?) WHERE student_id = ?', 'ii', array($seedAward, $studentId));
+        }
+
         db_exec(
             $BP_DB,
-            'INSERT INTO game_scores (student_id, game, score, duration_seconds) VALUES (?, ?, ?, ?)',
-            'isii',
-            array((int)$user['id'], $game, $score, $duration)
+            'INSERT INTO game_scores
+               (student_id, game, subject, score, level, correct_answers, total_questions, stars_awarded, duration_seconds)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            'issiiiiii',
+            array($studentId, $game, $subject, $score, (int)$user['grade'], $correct, $total, $starAward, $duration)
         );
-        $pointsAwarded = 0;
-        if ($score > $previousBest) {
-            $pointsAwarded = 10;
-            db_exec(
-                $BP_DB,
-                "INSERT INTO learning_activity (student_id, activity_type, detail, minutes, points)
-                 VALUES (?, 'game', ?, ?, ?)",
-                'isii',
-                array((int)$user['id'], clean_text(ucfirst($game) . ' brain break', 180), max(1, (int)round($duration / 60)), $pointsAwarded)
-            );
-            award_badge($BP_DB, (int)$user['id'], 'game_on');
+        db_exec(
+            $BP_DB,
+            "INSERT INTO learning_activity (student_id, activity_type, detail, minutes, points)
+             VALUES (?, 'game', ?, ?, ?)",
+            'isii',
+            array($studentId, clean_text($subject . ' game: ' . ucfirst($game), 180), $minutes, $pointsAwarded)
+        );
+        if ($newBest) {
+            award_badge($BP_DB, $studentId, 'game_on');
         }
+        if ($game === 'words' && $correct >= 3) {
+            award_badge($BP_DB, $studentId, 'word_wizard');
+        }
+        if ($game === 'science' && $correct >= 4) {
+            award_badge($BP_DB, $studentId, 'science_scout');
+        }
+        if ($game === 'geography' && $correct >= 4) {
+            award_badge($BP_DB, $studentId, 'world_wanderer');
+        }
+        if ($game === 'puzzle' && $correct >= 4) {
+            award_badge($BP_DB, $studentId, 'puzzle_pro');
+        }
+        $wallet = add_stars($BP_DB, $studentId, $starAward, 'game', $subject . ' game', $game);
         $best = max($previousBest, $score);
         $rankRow = db_one(
             $BP_DB,
@@ -2791,8 +3388,13 @@ try {
             'ok' => true,
             'best' => $best,
             'points_awarded' => $pointsAwarded,
+            'stars_awarded' => $starAward,
+            'balance' => $wallet['balance'],
+            'seeds' => $wallet['seeds'],
             'rank' => $rankRow ? (int)$rankRow['higher'] + 1 : 1,
-            'message' => $score > $previousBest ? 'New personal best! +10 points' : 'Nice practice. Your best is still ' . $best . '.',
+            'message' => $newBest
+                ? 'New personal best! +10 learning points' . ($starAward ? ' and +' . $starAward . ' Bright Stars' : '') . '.'
+                : 'Nice practice. Your best is still ' . $best . '.' . ($starAward ? ' +' . $starAward . ' Bright Stars for practising.' : ''),
         ));
     }
 
@@ -2815,8 +3417,586 @@ try {
         respond(200, array(
             'ok' => true,
             'game' => $game,
+            'subject' => BP_GAME_SUBJECTS[$game],
             'leaders' => $rows,
             'my_best' => $myBest && $myBest['best'] !== null ? (int)$myBest['best'] : 0,
+        ));
+    }
+
+    if ($method === 'GET' && $route === 'games/home') {
+        require_roles($user, array('student'));
+        $studentId = (int)$user['id'];
+        $profile = fun_profile($BP_DB, $studentId);
+        $today = gmdate('Y-m-d');
+        $quizRow = db_one(
+            $BP_DB,
+            "SELECT score, total, stars, completed_at FROM daily_challenges WHERE student_id = ? AND challenge_date = ? AND kind = 'quiz' LIMIT 1",
+            'is',
+            array($studentId, $today)
+        );
+        $treasureRow = db_one(
+            $BP_DB,
+            "SELECT payload_json, completed_at, stars FROM daily_challenges WHERE student_id = ? AND challenge_date = ? AND kind = 'treasure' LIMIT 1",
+            'is',
+            array($studentId, $today)
+        );
+        $solved = treasure_solved($treasureRow);
+        $garden = db_all(
+            $BP_DB,
+            'SELECT slot, plant, growth, watered_on FROM garden_plots WHERE student_id = ? ORDER BY slot',
+            'i',
+            array($studentId)
+        );
+        $bestRows = db_all(
+            $BP_DB,
+            'SELECT game, MAX(score) AS best, MAX(correct_answers) AS correct, MAX(total_questions) AS total
+             FROM game_scores WHERE student_id = ? GROUP BY game',
+            'i',
+            array($studentId)
+        );
+        $bests = array();
+        foreach ($bestRows as $row) {
+            $bests[(string)$row['game']] = array(
+                'best' => (int)$row['best'],
+                'correct' => (int)$row['correct'],
+                'total' => (int)$row['total'],
+            );
+        }
+        $starsToday = db_one(
+            $BP_DB,
+            "SELECT COALESCE(SUM(amount), 0) AS total FROM star_transactions
+             WHERE student_id = ? AND amount > 0 AND created_at >= UTC_DATE()",
+            'i',
+            array($studentId)
+        );
+        $playsToday = db_one(
+            $BP_DB,
+            'SELECT COUNT(*) AS total FROM game_scores WHERE student_id = ? AND created_at >= UTC_DATE()',
+            'i',
+            array($studentId)
+        );
+        $minutesToday = db_one(
+            $BP_DB,
+            "SELECT COALESCE(SUM(minutes), 0) AS total FROM learning_activity
+             WHERE student_id = ? AND created_at >= UTC_DATE()",
+            'i',
+            array($studentId)
+        );
+        $badgeCount = db_one($BP_DB, 'SELECT COUNT(*) AS total FROM user_badges WHERE user_id = ?', 'i', array($studentId));
+        $quizBest = db_one(
+            $BP_DB,
+            "SELECT MAX(score) AS best FROM daily_challenges WHERE student_id = ? AND kind = 'quiz'",
+            'i',
+            array($studentId)
+        );
+        respond(200, array(
+            'ok' => true,
+            'profile' => array(
+                'stars' => (int)$profile['stars'],
+                'seeds' => (int)$profile['seeds'],
+                'water' => (int)$profile['water'],
+                'theme' => (string)$profile['theme'],
+                'streak' => days_streak($BP_DB, $studentId),
+            ),
+            'daily' => array(
+                'date' => $today,
+                'quiz_done' => (bool)($quizRow && $quizRow['completed_at']),
+                'quiz_score' => $quizRow ? (int)$quizRow['score'] : 0,
+                'quiz_best' => $quizBest && $quizBest['best'] !== null ? (int)$quizBest['best'] : 0,
+                'treasure_done' => (bool)($treasureRow && $treasureRow['completed_at']),
+                'treasure_solved' => count($solved),
+                'treasure_total' => 5,
+            ),
+            'garden' => $garden,
+            'bests' => $bests,
+            'stars_today' => $starsToday ? (int)$starsToday['total'] : 0,
+            'plays_today' => $playsToday ? (int)$playsToday['total'] : 0,
+            'minutes_today' => $minutesToday ? (int)$minutesToday['total'] : 0,
+            'badges' => $badgeCount ? (int)$badgeCount['total'] : 0,
+        ));
+    }
+
+    if ($method === 'GET' && $route === 'games/questions') {
+        require_roles($user, array('student'));
+        $game = input($_GET, 'game', 'science');
+        if (!in_array($game, array('science', 'geography', 'puzzle'), true)) {
+            fail(422, 'Choose a practice game.');
+        }
+        respond(200, array(
+            'ok' => true,
+            'game' => $game,
+            'subject' => BP_GAME_SUBJECTS[$game],
+            'questions' => practice_questions($game, (int)$user['grade']),
+        ));
+    }
+
+    if ($method === 'GET' && $route === 'games/quiz') {
+        require_roles($user, array('student'));
+        $studentId = (int)$user['id'];
+        $today = gmdate('Y-m-d');
+        $row = db_one(
+            $BP_DB,
+            "SELECT score, total, stars, payload_json, completed_at FROM daily_challenges
+             WHERE student_id = ? AND challenge_date = ? AND kind = 'quiz' LIMIT 1",
+            'is',
+            array($studentId, $today)
+        );
+        if ($row && $row['completed_at']) {
+            $payload = json_decode((string)$row['payload_json'], true);
+            respond(200, array(
+                'ok' => true,
+                'completed' => true,
+                'score' => (int)$row['score'],
+                'total' => (int)$row['total'],
+                'stars' => (int)$row['stars'],
+                'review' => isset($payload['review']) && is_array($payload['review']) ? $payload['review'] : array(),
+            ));
+        }
+        $questions = daily_quiz_questions((int)$user['grade'], $today);
+        $screen = array();
+        foreach ($questions as $question) {
+            $screen[] = array(
+                'id' => (int)$question['id'],
+                'prompt' => $question['prompt'],
+                'choices' => $question['choices'],
+                'subject' => $question['subject'],
+            );
+        }
+        respond(200, array('ok' => true, 'completed' => false, 'questions' => $screen));
+    }
+
+    if ($method === 'POST' && $route === 'games/quiz') {
+        require_roles($user, array('student'));
+        $studentId = (int)$user['id'];
+        $today = gmdate('Y-m-d');
+        $existing = db_one(
+            $BP_DB,
+            "SELECT score, total, stars, payload_json, completed_at FROM daily_challenges
+             WHERE student_id = ? AND challenge_date = ? AND kind = 'quiz' LIMIT 1",
+            'is',
+            array($studentId, $today)
+        );
+        if ($existing && $existing['completed_at']) {
+            $payload = json_decode((string)$existing['payload_json'], true);
+            respond(200, array(
+                'ok' => true,
+                'already_done' => true,
+                'score' => (int)$existing['score'],
+                'total' => (int)$existing['total'],
+                'stars_awarded' => 0,
+                'review' => isset($payload['review']) && is_array($payload['review']) ? $payload['review'] : array(),
+                'message' => 'You already finished today. Come back tomorrow for a new quiz.',
+            ));
+        }
+        $body = request_body();
+        $answers = isset($body['answers']) && is_array($body['answers']) ? $body['answers'] : array();
+        $questions = daily_quiz_questions((int)$user['grade'], $today);
+        $correctCount = 0;
+        $review = array();
+        foreach ($questions as $index => $question) {
+            $key = (string)$index;
+            $picked = isset($answers[$key]) ? (int)$answers[$key] : -1;
+            $isCorrect = $picked === (int)$question['correct'];
+            if ($isCorrect) {
+                $correctCount++;
+            }
+            $review[] = array(
+                'prompt' => $question['prompt'],
+                'choices' => $question['choices'],
+                'selected' => $picked,
+                'correct' => (int)$question['correct'],
+                'is_correct' => $isCorrect,
+                'explanation' => $question['explanation'],
+                'subject' => $question['subject'],
+            );
+        }
+        $total = count($questions);
+        $score = $total > 0 ? (int)round(($correctCount / $total) * 100) : 0;
+        $stars = 10;
+        if ($score >= 80) {
+            $stars += 5;
+        }
+        if ($score === 100) {
+            $stars += 5;
+        }
+        $seedAward = 3 + ($score >= 80 ? 2 : 0);
+        db_exec($BP_DB, 'UPDATE student_fun SET seeds = LEAST(99, seeds + ?) WHERE student_id = ?', 'ii', array($seedAward, $studentId));
+        $wallet = add_stars($BP_DB, $studentId, $stars, 'quiz', 'Quiz of the Day', $today);
+        $payload = json_encode(array('review' => $review), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        db_exec(
+            $BP_DB,
+            "INSERT INTO daily_challenges (student_id, challenge_date, kind, score, total, stars, payload_json, completed_at)
+             VALUES (?, ?, 'quiz', ?, ?, ?, ?, UTC_TIMESTAMP())
+             ON DUPLICATE KEY UPDATE score = VALUES(score), total = VALUES(total), stars = VALUES(stars),
+               payload_json = VALUES(payload_json), completed_at = UTC_TIMESTAMP()",
+            'isiiis',
+            array($studentId, $today, $score, $total, $stars, $payload)
+        );
+        if ($score >= 80) {
+            award_badge($BP_DB, $studentId, 'quiz_champion');
+        }
+        notify_parents(
+            $BP_DB,
+            $studentId,
+            $user['name'] . ' finished the Quiz of the Day',
+            'Score ' . $score . '%. Keep encouraging the daily learning habit.',
+            'fun',
+            'progress'
+        );
+        respond(200, array(
+            'ok' => true,
+            'score' => $score,
+            'correct' => $correctCount,
+            'total' => $total,
+            'stars_awarded' => $stars,
+            'balance' => $wallet['balance'],
+            'seeds' => $wallet['seeds'],
+            'review' => $review,
+            'message' => $score >= 80
+                ? 'Brilliant! You earned ' . $stars . ' Bright Stars and ' . $seedAward . ' seeds.'
+                : 'Good effort! You earned ' . $stars . ' Bright Stars and ' . $seedAward . ' seeds. Read the hints and try again tomorrow.',
+        ));
+    }
+
+    if ($method === 'GET' && $route === 'games/treasure') {
+        require_roles($user, array('student'));
+        $studentId = (int)$user['id'];
+        $today = gmdate('Y-m-d');
+        $row = db_one(
+            $BP_DB,
+            "SELECT payload_json, completed_at, stars FROM daily_challenges
+             WHERE student_id = ? AND challenge_date = ? AND kind = 'treasure' LIMIT 1",
+            'is',
+            array($studentId, $today)
+        );
+        $clues = daily_treasure_clues((int)$user['grade'], $today);
+        $screen = array();
+        foreach ($clues as $index => $clue) {
+            $screen[] = array(
+                'index' => $index,
+                'prompt' => $clue['prompt'],
+                'choices' => $clue['choices'],
+                'subject' => $clue['subject'],
+            );
+        }
+        respond(200, array(
+            'ok' => true,
+            'clues' => $screen,
+            'solved' => treasure_solved($row),
+            'total' => count($screen),
+            'completed' => (bool)($row && $row['completed_at']),
+            'stars' => $row ? (int)$row['stars'] : 0,
+        ));
+    }
+
+    if ($method === 'POST' && $route === 'games/treasure') {
+        require_roles($user, array('student'));
+        $studentId = (int)$user['id'];
+        $body = request_body();
+        $index = input_int($body, 'index');
+        $choice = input_int($body, 'choice');
+        if ($index === null || $index < 0 || $index > 4 || $choice === null || $choice < 0 || $choice > 3) {
+            fail(422, 'Choose one of the clue answers.');
+        }
+        $today = gmdate('Y-m-d');
+        $clues = daily_treasure_clues((int)$user['grade'], $today);
+        if (!isset($clues[$index])) {
+            fail(422, 'That clue is not available today.');
+        }
+        $clue = $clues[$index];
+        $row = db_one(
+            $BP_DB,
+            "SELECT id, payload_json, completed_at, stars FROM daily_challenges
+             WHERE student_id = ? AND challenge_date = ? AND kind = 'treasure' LIMIT 1",
+            'is',
+            array($studentId, $today)
+        );
+        $solved = treasure_solved($row);
+        $isCorrect = $choice === (int)$clue['correct'];
+        if ($isCorrect && !in_array($index, $solved, true)) {
+            $solved[] = $index;
+        }
+        sort($solved);
+        $solved = array_values(array_unique($solved));
+        $completed = count($solved) >= count($clues);
+        $alreadyCompleted = (bool)($row && $row['completed_at']);
+        $stars = ($completed && !$alreadyCompleted) ? 20 : 0;
+        $payload = json_encode(array('solved' => $solved), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        db_exec(
+            $BP_DB,
+            "INSERT INTO daily_challenges (student_id, challenge_date, kind, score, total, stars, payload_json, completed_at)
+             VALUES (?, ?, 'treasure', ?, ?, ?, ?, " . ($completed ? 'UTC_TIMESTAMP()' : 'NULL') . ")
+             ON DUPLICATE KEY UPDATE score = VALUES(score), total = VALUES(total),
+               stars = GREATEST(stars, VALUES(stars)), payload_json = VALUES(payload_json),
+               completed_at = COALESCE(completed_at, VALUES(completed_at))",
+            'isiiis',
+            array($studentId, $today, count($solved), count($clues), $stars, $payload)
+        );
+        $wallet = array('balance' => (int)fun_profile($BP_DB, $studentId)['stars'], 'seeds' => (int)fun_profile($BP_DB, $studentId)['seeds']);
+        if ($stars > 0) {
+            $wallet = add_stars($BP_DB, $studentId, $stars, 'treasure', 'Daily Treasure Hunt', $today);
+            db_exec($BP_DB, 'UPDATE student_fun SET seeds = LEAST(99, seeds + 2) WHERE student_id = ?', 'i', array($studentId));
+            award_badge($BP_DB, $studentId, 'treasure_hunter');
+            notify_parents(
+                $BP_DB,
+                $studentId,
+                $user['name'] . ' opened the daily treasure chest',
+                'All five clues solved. A small daily learning habit is growing.',
+                'fun',
+                'progress'
+            );
+        }
+        respond(200, array(
+            'ok' => true,
+            'correct' => $isCorrect,
+            'correct_choice' => (int)$clue['correct'],
+            'explanation' => $clue['explanation'],
+            'solved' => $solved,
+            'completed' => $completed,
+            'stars_awarded' => $stars,
+            'balance' => $wallet['balance'],
+            'seeds' => $wallet['seeds'],
+            'message' => $isCorrect
+                ? ($completed ? 'Treasure chest opened! +20 Bright Stars.' : 'Correct! Keep going to open the chest.')
+                : 'Not quite. Read the hint and try that clue again.',
+        ));
+    }
+
+    if ($method === 'GET' && $route === 'games/garden') {
+        require_roles($user, array('student'));
+        $studentId = (int)$user['id'];
+        $profile = fun_profile($BP_DB, $studentId);
+        $plots = db_all(
+            $BP_DB,
+            'SELECT slot, plant, growth, watered_on, planted_at FROM garden_plots WHERE student_id = ? ORDER BY slot',
+            'i',
+            array($studentId)
+        );
+        respond(200, array(
+            'ok' => true,
+            'stars' => (int)$profile['stars'],
+            'seeds' => (int)$profile['seeds'],
+            'water' => (int)$profile['water'],
+            'plots' => $plots,
+            'catalog' => fun_plant_catalog(),
+        ));
+    }
+
+    if ($method === 'POST' && $route === 'games/garden') {
+        require_roles($user, array('student'));
+        $studentId = (int)$user['id'];
+        $body = request_body();
+        $action = input($body, 'action');
+        $slot = input_int($body, 'slot');
+        if ($slot === null || $slot < 0 || $slot > 5) {
+            fail(422, 'Choose a garden spot.');
+        }
+        $today = gmdate('Y-m-d');
+        $profile = fun_profile($BP_DB, $studentId);
+        $message = '';
+        if ($action === 'plant') {
+            $plant = input($body, 'plant', 'flower');
+            $catalog = fun_plant_catalog();
+            if (!isset($catalog[$plant])) {
+                fail(422, 'Choose a plant from the garden shop.');
+            }
+            $existing = db_one($BP_DB, 'SELECT id FROM garden_plots WHERE student_id = ? AND slot = ? LIMIT 1', 'ii', array($studentId, $slot));
+            if ($existing) {
+                fail(409, 'That garden spot already has a plant.');
+            }
+            if ((int)$profile['seeds'] < 1) {
+                fail(422, 'You need a seed. Finish a quiz or game to earn seeds.');
+            }
+            db_exec($BP_DB, 'UPDATE student_fun SET seeds = GREATEST(0, seeds - 1) WHERE student_id = ?', 'i', array($studentId));
+            db_exec(
+                $BP_DB,
+                'INSERT INTO garden_plots (student_id, slot, plant, growth) VALUES (?, ?, ?, 0)',
+                'iis',
+                array($studentId, $slot, $plant)
+            );
+            $message = $catalog[$plant]['title'] . ' planted. Water it each day to help it grow.';
+        } elseif ($action === 'water') {
+            $plot = db_one($BP_DB, 'SELECT growth, watered_on FROM garden_plots WHERE student_id = ? AND slot = ? LIMIT 1', 'ii', array($studentId, $slot));
+            if (!$plot) {
+                fail(404, 'Plant something in that spot first.');
+            }
+            if ((int)$plot['growth'] >= 5) {
+                fail(422, 'This plant is ready to harvest.');
+            }
+            if ((string)$plot['watered_on'] === $today) {
+                fail(422, 'You already watered this plant today.');
+            }
+            if ((int)$profile['water'] < 1) {
+                fail(422, 'You are out of water for today. Come back tomorrow.');
+            }
+            db_exec($BP_DB, 'UPDATE student_fun SET water = GREATEST(0, water - 1) WHERE student_id = ?', 'i', array($studentId));
+            db_exec(
+                $BP_DB,
+                'UPDATE garden_plots SET growth = LEAST(5, growth + 1), watered_on = ? WHERE student_id = ? AND slot = ?',
+                'sii',
+                array($today, $studentId, $slot)
+            );
+            $message = 'Watered! Your plant grew a little.';
+        } elseif ($action === 'harvest') {
+            $plot = db_one($BP_DB, 'SELECT plant, growth FROM garden_plots WHERE student_id = ? AND slot = ? LIMIT 1', 'ii', array($studentId, $slot));
+            if (!$plot) {
+                fail(404, 'There is no plant there.');
+            }
+            if ((int)$plot['growth'] < 5) {
+                fail(422, 'Keep watering. This plant is not ready yet.');
+            }
+            $catalog = fun_plant_catalog();
+            $title = isset($catalog[(string)$plot['plant']]) ? $catalog[(string)$plot['plant']]['title'] : 'Plant';
+            db_exec($BP_DB, 'DELETE FROM garden_plots WHERE student_id = ? AND slot = ?', 'ii', array($studentId, $slot));
+            db_exec($BP_DB, 'UPDATE student_fun SET seeds = LEAST(99, seeds + 1) WHERE student_id = ?', 'i', array($studentId));
+            add_stars($BP_DB, $studentId, 10, 'garden', $title, 'harvest');
+            award_badge($BP_DB, $studentId, 'green_thumb');
+            $message = 'Harvested ' . $title . '! +10 Bright Stars and 1 new seed.';
+        } else {
+            fail(422, 'Choose a garden action.');
+        }
+        $profile = fun_profile($BP_DB, $studentId);
+        $plots = db_all(
+            $BP_DB,
+            'SELECT slot, plant, growth, watered_on, planted_at FROM garden_plots WHERE student_id = ? ORDER BY slot',
+            'i',
+            array($studentId)
+        );
+        respond(200, array(
+            'ok' => true,
+            'message' => $message,
+            'stars' => (int)$profile['stars'],
+            'seeds' => (int)$profile['seeds'],
+            'water' => (int)$profile['water'],
+            'plots' => $plots,
+            'catalog' => fun_plant_catalog(),
+        ));
+    }
+
+    if ($method === 'GET' && $route === 'games/shop') {
+        require_roles($user, array('student'));
+        $studentId = (int)$user['id'];
+        $profile = fun_profile($BP_DB, $studentId);
+        $ownedRows = db_all(
+            $BP_DB,
+            'SELECT item_code, equipped FROM inventory_items WHERE student_id = ?',
+            'i',
+            array($studentId)
+        );
+        $owned = array();
+        foreach ($ownedRows as $row) {
+            $owned[(string)$row['item_code']] = (bool)$row['equipped'];
+        }
+        $items = array();
+        foreach (fun_shop_catalog() as $item) {
+            $item['owned'] = isset($owned[$item['code']]);
+            $item['equipped'] = isset($owned[$item['code']]) ? $owned[$item['code']] : false;
+            $item['affordable'] = (int)$profile['stars'] >= (int)$item['price'];
+            $items[] = $item;
+        }
+        respond(200, array(
+            'ok' => true,
+            'stars' => (int)$profile['stars'],
+            'theme' => (string)$profile['theme'],
+            'items' => $items,
+            'inventory' => $ownedRows,
+        ));
+    }
+
+    if ($method === 'POST' && $route === 'games/shop') {
+        require_roles($user, array('student'));
+        $studentId = (int)$user['id'];
+        $body = request_body();
+        $code = input($body, 'item_code');
+        $action = input($body, 'action', 'buy');
+        $item = fun_shop_item($code);
+        if (!$item) {
+            fail(404, 'That item is not in the shop.');
+        }
+        $profile = fun_profile($BP_DB, $studentId);
+        $existing = db_one(
+            $BP_DB,
+            'SELECT equipped FROM inventory_items WHERE student_id = ? AND item_code = ? LIMIT 1',
+            'is',
+            array($studentId, $code)
+        );
+        if ($action === 'buy') {
+            if ($existing) {
+                fail(409, 'You already own that item.');
+            }
+            if ((int)$profile['stars'] < (int)$item['price']) {
+                fail(422, 'You need ' . ((int)$item['price'] - (int)$profile['stars']) . ' more Bright Stars.');
+            }
+            $wallet = add_stars($BP_DB, $studentId, -1 * (int)$item['price'], 'shop', $item['title'], $code);
+            db_exec(
+                $BP_DB,
+                'INSERT INTO inventory_items (student_id, item_code, equipped) VALUES (?, ?, 0)',
+                'is',
+                array($studentId, $code)
+            );
+            respond(200, array(
+                'ok' => true,
+                'message' => $item['title'] . ' added to your collection.',
+                'stars' => $wallet['balance'],
+                'owned' => true,
+                'equipped' => false,
+            ));
+        }
+        if ($action === 'equip') {
+            if (!$existing) {
+                fail(422, 'Buy this item before wearing it.');
+            }
+            if ($item['kind'] === 'avatar' || $item['kind'] === 'theme') {
+                foreach (fun_shop_catalog() as $other) {
+                    if ($other['kind'] === $item['kind']) {
+                        db_exec(
+                            $BP_DB,
+                            'UPDATE inventory_items SET equipped = 0 WHERE student_id = ? AND item_code = ?',
+                            'is',
+                            array($studentId, $other['code'])
+                        );
+                    }
+                }
+            }
+            db_exec(
+                $BP_DB,
+                'UPDATE inventory_items SET equipped = 1 WHERE student_id = ? AND item_code = ?',
+                'is',
+                array($studentId, $code)
+            );
+            if ($item['kind'] === 'theme') {
+                db_exec($BP_DB, 'UPDATE student_fun SET theme = ? WHERE student_id = ?', 'si', array($code, $studentId));
+            }
+            respond(200, array(
+                'ok' => true,
+                'message' => $item['title'] . ' is now active.',
+                'stars' => (int)$profile['stars'],
+                'owned' => true,
+                'equipped' => true,
+            ));
+        }
+        fail(422, 'Choose buy or equip.');
+    }
+
+    if ($method === 'GET' && $route === 'games/report') {
+        $studentId = input_int($_GET, 'student_id');
+        if ($studentId === null) {
+            $studentId = (int)$user['id'];
+        }
+        if (!can_view_student($BP_DB, $user, $studentId)) {
+            fail(403, 'You cannot view that learner.');
+        }
+        $days = input_int($_GET, 'days');
+        $days = $days === null ? 7 : $days;
+        $profile = fun_profile($BP_DB, $studentId);
+        $student = db_one($BP_DB, 'SELECT id, name, grade, avatar FROM users WHERE id = ? LIMIT 1', 'i', array($studentId));
+        respond(200, array(
+            'ok' => true,
+            'student' => $student,
+            'stars' => (int)$profile['stars'],
+            'seeds' => (int)$profile['seeds'],
+            'water' => (int)$profile['water'],
+            'report' => fun_report($BP_DB, $studentId, (int)$days),
         ));
     }
 
