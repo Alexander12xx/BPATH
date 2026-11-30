@@ -1017,6 +1017,7 @@
   }
 
   function nativeApp() {
+    if (window.BrightPathNative) return true;
     try {
       return !!(bridge() && bridge().isNativeApp && bridge().isNativeApp());
     } catch (error) {
@@ -3311,9 +3312,14 @@
       '<label class="field"><span>Current password</span><input name="current" type="password" autocomplete="current-password" required></label>' +
       '<label class="field"><span>New password</span><input name="next" type="password" autocomplete="new-password" minlength="8" required></label>' +
       '<div class="form-message"></div><button class="button button-quiet" type="submit">Change password</button></form></section>';
-    html += '<section class="card"><h2>Fingerprint sign-in</h2><p class="muted small">' + (nativeApp() ? 'Unlock BrightPath with your fingerprint on this phone. Your password is never stored.' : 'Available in the BrightPath Android app. Install it to unlock with your fingerprint.') + '</p>' +
-      '<div class="row" style="margin-top:10px">' + (nativeApp() && biometricReady() ? '<button class="button button-primary" type="button" id="profile-biometric">' + icon('fingerprint') + ' Set up fingerprint</button>' : '') +
-      '<button class="button button-quiet" type="button" data-app-link="download">' + icon('download') + ' Get the Android app</button></div></section>';
+    var fingerprintText = nativeApp()
+      ? (biometricReady() ? 'Unlock BrightPath with your fingerprint on this phone. Your password is never stored.' : 'You are using the BrightPath Android app. Fingerprint unlock will appear when this device supports it.')
+      : 'Available in the BrightPath Android app. Install it to unlock with your fingerprint.';
+    var fingerprintActions = nativeApp()
+      ? (biometricReady() ? '<button class="button button-primary" type="button" id="profile-biometric">' + icon('fingerprint') + ' Set up fingerprint</button>' : '')
+      : '<button class="button button-quiet" type="button" data-app-link="download">' + icon('download') + ' Get the Android app</button>';
+    html += '<section class="card"><h2>Fingerprint sign-in</h2><p class="muted small">' + fingerprintText + '</p>' +
+      '<div class="row" style="margin-top:10px">' + fingerprintActions + '</div></section>';
     html += '<section class="card"><h2>Account</h2><div class="stack" style="margin-top:10px">' +
       '<button class="button button-quiet" type="button" data-tour="1">' + icon('sparkle') + ' Replay the guided tour</button>' +
       '<button class="button button-danger" type="button" data-logout="1">' + icon('logout') + ' Sign out</button></div></section></div></div>';
