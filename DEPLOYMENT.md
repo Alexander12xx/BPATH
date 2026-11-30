@@ -30,12 +30,14 @@ Run the files **in this order**:
 ```text
 1. phpMyAdmin â†’ select if0_XXXXXXX_brightpath â†’ Import â†’ backend/api/migrate.sql
 2. phpMyAdmin â†’ same database â†’ Import â†’ backend/api/schema.sql
+3. phpMyAdmin â†’ same database â†’ Import â†’ backend/api/games-zone.sql
 ```
 
-Why both:
+Why all three:
 
 - `migrate.sql` adds the new columns to the legacy `users`, `schools`, `assignments`, `submissions`, `assignment_answers`, and `tutors` tables. It uses `ADD COLUMN IF NOT EXISTS`, so re-running is safe.
-- `schema.sql` creates the 30 production tables with `IF NOT EXISTS`, then seeds badges, settings, 8 lessons, and 24 quiz questions with `INSERT IGNORE`. Existing tables are left alone.
+- `schema.sql` creates the production tables with `IF NOT EXISTS`, then seeds badges, settings, lessons, and quiz questions with `INSERT IGNORE`. Existing tables are left alone.
+- `games-zone.sql` adds the Learning Games & Fun Zone tables and columns (`student_fun`, `star_transactions`, `garden_plots`, `daily_challenges`, `inventory_items`, plus the extra `game_scores` columns). It is safe to re-run. **Run this before uploading the new `api/index.php`**, or the Fun Zone endpoints return 503.
 
 Do **not** import the old `migration-v2.sql`; `migrate.sql` supersedes it.
 
@@ -43,7 +45,10 @@ Do **not** import the old `migration-v2.sql`; `migrate.sql` supersedes it.
 
 ```text
 phpMyAdmin â†’ select the empty database â†’ Import â†’ backend/api/schema.sql
+phpMyAdmin â†’ same database â†’ Import â†’ backend/api/games-zone.sql
 ```
+
+`schema.sql` already contains the Fun Zone tables for a fresh install; running `games-zone.sql` afterwards is harmless and keeps the two deployment paths identical.
 
 ### Command-line alternative
 
@@ -51,6 +56,7 @@ If your MySQL client is allowed to connect (InfinityFree usually requires phpMyA
 
 ```powershell
 mysql -h sqlXXX.infinityfree.com -u if0_XXXXXXX -p if0_XXXXXXX_brightpath < backend/api/schema.sql
+mysql -h sqlXXX.infinityfree.com -u if0_XXXXXXX -p if0_XXXXXXX_brightpath < backend/api/games-zone.sql
 ```
 
 For an existing database:
@@ -58,6 +64,7 @@ For an existing database:
 ```powershell
 mysql -h sqlXXX.infinityfree.com -u if0_XXXXXXX -p if0_XXXXXXX_brightpath < backend/api/migrate.sql
 mysql -h sqlXXX.infinityfree.com -u if0_XXXXXXX -p if0_XXXXXXX_brightpath < backend/api/schema.sql
+mysql -h sqlXXX.infinityfree.com -u if0_XXXXXXX -p if0_XXXXXXX_brightpath < backend/api/games-zone.sql
 ```
 
 ### Verify
@@ -70,7 +77,8 @@ parent_child_links, tutor_students, lessons, lesson_questions,
 lesson_progress, learning_activity, badges, user_badges, assignments,
 submissions, assignment_answers, classes, class_attendance, class_messages,
 conversations, conversation_members, messages, notifications, sponsors,
-sponsor_events, game_scores, support_messages, audit_log, app_settings
+sponsor_events, game_scores, support_messages, audit_log, app_settings,
+student_fun, star_transactions, garden_plots, daily_challenges, inventory_items
 ```
 
 Also check:
@@ -258,6 +266,45 @@ Get-FileHash .\backend\api\index.php -Algorithm SHA256
 
 Download `api/index.php` from the server over FTP and run the same command on the downloaded file. The hashes must match.
 
+### 3.4 Fun Zone v1.1.0 release: exact manual upload list
+
+The Learning Games & Fun Zone release changes both the database and the files below. Do the steps in this order.
+
+**Step 1 — database (phpMyAdmin → SQL/Import), before any PHP upload:**
+
+```text
+backend/api/games-zone.sql
+```
+
+**Step 2 — upload these files, replacing the live copies in `htdocs`:**
+
+```text
+htdocs1/api/index.php             → htdocs/api/index.php
+htdocs1/app.html                  → htdocs/app.html
+htdocs1/app.js                    → htdocs/app.js
+htdocs1/styles.css                → htdocs/styles.css
+htdocs1/sw.js                     → htdocs/sw.js
+htdocs1/downloads/brightpath.apk  → htdocs/downloads/brightpath.apk
+htdocs1/downloads/.htaccess       → htdocs/downloads/.htaccess
+```
+
+`index.html`, `download.css`, `download.js`, `manifest.json`, `icon.svg`, `site-config.js`, and `api/config.php` do not change in this release. `config.php` must stay on the server only.
+
+**Step 3 — optional records only** (blocked from the web by `.htaccess`):
+
+```text
+backend/api/games-zone.sql
+backend/api/schema.sql
+backend/api/migrate.sql
+```
+
+**Step 4 — verify:**
+
+1. `https://brightpath.gt.tc/api/index.php?r=health` still returns `api_version: 2.0.0` and `database: connected`.
+2. Sign in as `student.test@example.com` and open **Fun Zone**. The hero must show **Bright Stars**, and Math Challenge, Word Builder, Memory Match, Daily Treasure Hunt, My Learning Garden, and Quiz of the Day must load.
+3. Sign in as `parent.test@example.com` and confirm each child shows Bright Stars, games played, and play minutes.
+4. On Android, uninstall/reinstall the new `brightpath.apk`, or clear the app's storage once, because InfinityFree caches static files for 30 days even with the new `?v=2.1.0` query strings.
+
 ---
 
 ## 4. Create the first administrator
@@ -345,10 +392,10 @@ Expected values:
 | Property | Value |
 | --- | --- |
 | Package | `com.brightpath.learning` |
-| Version | `1.0.1` (versionCode 2) |
+| Version | `1.1.0` (versionCode 3) |
 | Minimum / target Android | API 26 / API 34 |
-| Size | 2,795,133 bytes |
-| SHA-256 | `9923A924E4CA579C5BC953FFE0E760B63CDCA371DA4549BC4475E8A1C6CC219E` |
+| Size | 2,812,905 bytes |
+| SHA-256 | `FA14BBB129A8F0F15C0A87255DF58DE5B8803D5B9D68F74DCA1814CEC82A31BE` |
 | Signer SHA-256 | `4e5ce2061ac635f3c7cb8bb691add70357de77390c1b484ab7f70c11a2e04ab7` |
 
 If `apksigner` says the APK is unsigned, stop and rebuild it before uploading.
@@ -416,8 +463,8 @@ GitHub is not required for the site download. To add it as a mirror:
    git add .
    git commit -m "Secure BrightPath release"
    git push origin main
-   git tag v1.0.0
-   git push origin v1.0.0
+   git tag v1.1.0
+   git push origin v1.1.0
    ```
 
 3. The **Signed Android release** workflow builds `assembleRelease`, verifies the signature with `apksigner`, renames the asset to `brightpath.apk`, and publishes it as the latest release.
@@ -484,7 +531,7 @@ Run these in order on the live site:
 | --- | --- |
 | `BrightPath server setup is incomplete` | `api/config.php` is missing, misnamed (`config.php.txt`), or not beside `index.php`. |
 | `database: unavailable` | Wrong `db_host`, `db_name`, `db_user`, or password in `config.php`; create/repair the database user in InfinityFree. |
-| `This website origin is not allowed` | Add the exact origin (no trailing slash, no path) to `allowed_origins`. If you still use bundled app assets, keep `https://appassets.androidplatform.net`; version 1.0.1 loads the website instead. |
+| `This website origin is not allowed` | Add the exact origin (no trailing slash, no path) to `allowed_origins`. If you still use bundled app assets, keep `https://appassets.androidplatform.net`; version 1.1.0 loads the website instead. |
 | Old features still missing | The old `api/index.php` is still running. Delete it, upload the new one, verify `api_version: 2.0.0`. |
 | Login always fails | Confirm the account exists, the password is at least 8 characters, and the login limit has expired (15 minutes). Admins can reset it. |
 | Upload fails | Check `storage/` exists and is writable, the file is JPG/PNG/WebP/PDF under 8 MB, and the folder is not directly web-accessible. |
@@ -493,8 +540,8 @@ Run these in order on the live site:
 | APK link returns 404 | `downloads/brightpath.apk` was not uploaded, is in the wrong folder, or the case of the file name differs. Upload `htdocs1/downloads/` with its `.htaccess`. A GitHub release is only the fallback. |
 | Homepage shows the release page instead of a download | The site `HEAD` check did not find `downloads/brightpath.apk`, and no GitHub release has an APK asset. Upload the APK or publish a release. |
 | `app not installed` | An older APK with a different signing key is installed. Uninstall it, then install the new signed APK. |
-| Website shows an old version | The service worker served a cached copy. Hard-refresh once; the cache version is `brightpath-v14`. |
-| `could not reach BrightPath` on a fresh browser or app | InfinityFree's JavaScript security check served an HTML page instead of JSON. Upload the updated `app.js` and reinstall APK 1.0.1; the app now runs that check in a hidden frame and retries. |
+| Website shows an old version | The service worker served a cached copy. Hard-refresh once; the cache version is `brightpath-v15`. |
+| `could not reach BrightPath` on a fresh browser or app | InfinityFree's JavaScript security check served an HTML page instead of JSON. Upload the updated `app.js` and reinstall APK 1.1.0; the app now runs that check in a hidden frame and retries. |
 | Android cannot reach the API | `site-config.js` `apiBase` is wrong, the site is not HTTPS, or an older APK is still loading bundled assets without the Android origin in CORS. |
 | Mail recovery does not send | InfinityFree blocks `mail()`. Keep `mail_enabled` false and use admin password reset. |
 
