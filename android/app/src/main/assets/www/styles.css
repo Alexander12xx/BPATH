@@ -780,3 +780,578 @@ button { cursor: pointer; }
 .sponsor-card strong { display: block; font-size: .95rem; }
 .sponsor-card p { margin: 2px 0 0; color: var(--muted); font-size: .82rem; }
 .sponsor-card .badge { margin-bottom: 3px; }
+
+/* =====================================================================
+   Learning Games & Fun Zone
+   Playful, large-target, calm-but-lively surfaces for Grades 1–8.
+   ===================================================================== */
+
+.button-yellow {
+  background: var(--yellow);
+  color: #4a3600;
+  box-shadow: 0 10px 22px rgba(245, 197, 66, .30);
+}
+.button-yellow:hover { background: #efb92c; }
+
+.fun-zone {
+  --fun-accent: var(--purple);
+  --fun-accent-soft: var(--purple-soft);
+  --fun-accent-ink: var(--purple-dark);
+}
+.fun-zone[data-theme="theme_ocean"] { --fun-accent: var(--blue); --fun-accent-soft: var(--blue-soft); --fun-accent-ink: #145fa8; }
+.fun-zone[data-theme="theme_sunset"] { --fun-accent: var(--orange); --fun-accent-soft: var(--orange-soft); --fun-accent-ink: #a45a08; }
+.fun-zone[data-theme="theme_forest"] { --fun-accent: var(--mint); --fun-accent-soft: var(--mint-soft); --fun-accent-ink: #08755c; }
+
+/* Wallet + hero ------------------------------------------------------ */
+.fun-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 18px;
+  padding: clamp(22px, 3.4vw, 34px);
+  border-radius: 28px;
+  color: #fff;
+  background:
+    radial-gradient(circle at 88% 8%, rgba(255, 255, 255, .22), transparent 34%),
+    linear-gradient(135deg, #4027c9 0%, var(--fun-accent) 55%, #8b6cff 100%);
+  box-shadow: 0 24px 55px rgba(58, 42, 150, .26);
+  position: relative;
+  overflow: hidden;
+}
+.fun-hero::after {
+  content: "";
+  position: absolute;
+  width: 260px; height: 260px;
+  right: -80px; bottom: -120px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .10);
+}
+.fun-hero > * { position: relative; z-index: 1; }
+.fun-hero-main { display: grid; gap: 10px; align-content: center; }
+.fun-hero-main .badge { background: rgba(255, 255, 255, .18); color: #fff; justify-self: start; }
+.fun-hero-stars { display: flex; align-items: center; gap: 10px; line-height: 1; }
+.fun-hero-stars .icon { width: 44px; height: 44px; color: var(--yellow); filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .2)); }
+.fun-hero-stars b { font-family: var(--display); font-size: clamp(2.8rem, 7vw, 4rem); font-weight: 900; letter-spacing: -.02em; }
+.fun-hero-main p { margin: 0; max-width: 44ch; color: rgba(255, 255, 255, .9); font-size: .95rem; }
+.fun-hero-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 6px; }
+.fun-hero-actions .button-quiet { background: rgba(255, 255, 255, .16); color: #fff; }
+.fun-hero-actions .button-quiet:hover { background: rgba(255, 255, 255, .26); }
+.fun-hero-side { display: grid; align-content: center; }
+
+.fun-wallet {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 14px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, .14);
+  border: 1px solid rgba(255, 255, 255, .25);
+  backdrop-filter: blur(6px);
+}
+.fun-wallet-item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 9px;
+  padding: 10px 11px;
+  border-radius: 15px;
+  background: rgba(255, 255, 255, .16);
+  color: #fff;
+}
+.fun-wallet-item .icon { width: 24px; height: 24px; grid-row: span 2; }
+.fun-wallet-item b { font-family: var(--display); font-size: 1.3rem; line-height: 1.05; }
+.fun-wallet-item small { font-size: .64rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; opacity: .86; }
+.fun-wallet-item.stars .icon { color: var(--yellow); }
+.fun-wallet-item.seeds .icon { color: #b8f5c8; }
+.fun-wallet-item.water .icon { color: #bfe4ff; }
+.fun-wallet-item.streak .icon { color: #ffd0b8; }
+
+.fun-star-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: var(--yellow-soft);
+  color: #7a5a0c;
+  font-weight: 900;
+  font-size: .86rem;
+}
+.fun-star-pill .icon { width: 18px; height: 18px; color: var(--yellow); }
+.fun-star-pill b { font-family: var(--display); font-size: 1.05rem; }
+
+/* Daily quests ------------------------------------------------------- */
+.quest-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  gap: 13px;
+}
+.quest-card {
+  --quest: var(--purple);
+  --quest-soft: var(--purple-soft);
+  display: grid;
+  gap: 5px;
+  text-align: left;
+  padding: 17px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: #fff;
+  box-shadow: var(--shadow-sm);
+  border-top: 5px solid var(--quest);
+  transition: transform .14s ease, box-shadow .14s ease;
+  position: relative;
+  overflow: hidden;
+}
+.quest-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+.quest-card.quest-purple { --quest: var(--purple); --quest-soft: var(--purple-soft); }
+.quest-card.quest-orange { --quest: var(--orange); --quest-soft: var(--orange-soft); }
+.quest-card.quest-mint { --quest: var(--mint); --quest-soft: var(--mint-soft); }
+.quest-card.quest-yellow { --quest: var(--yellow); --quest-soft: var(--yellow-soft); }
+.quest-card.quest-blue { --quest: var(--blue); --quest-soft: var(--blue-soft); }
+.quest-card.quest-peach { --quest: var(--peach); --quest-soft: var(--peach-soft); }
+.quest-card.is-done { background: linear-gradient(180deg, #fff, #f4fffb); border-top-color: var(--mint); }
+.quest-sticker {
+  width: 42px; height: 42px;
+  border-radius: 13px;
+  display: grid; place-items: center;
+  background: var(--quest-soft);
+  color: var(--quest);
+  margin-bottom: 3px;
+}
+.quest-sticker .icon { width: 23px; height: 23px; }
+.quest-card strong { font-family: var(--display); font-size: 1.04rem; line-height: 1.2; }
+.quest-body { color: var(--muted); font-size: .8rem; line-height: 1.4; }
+.quest-status {
+  display: inline-flex; align-items: center; gap: 5px;
+  margin-top: 5px; font-size: .72rem; font-weight: 900;
+  letter-spacing: .03em; text-transform: uppercase; color: var(--quest);
+}
+.quest-status .icon { width: 14px; height: 14px; }
+.quest-card.is-done .quest-status { color: #08755c; }
+
+/* Six primary games -------------------------------------------------- */
+.game-card.science { background: linear-gradient(135deg, #0e8a58, #3ed18e); }
+.game-card.geography { background: linear-gradient(135deg, #1467a8, #38b6d9); }
+.game-card.puzzle { background: linear-gradient(135deg, #b83a86, #f06aa7); }
+.game-card { transition: transform .14s ease, box-shadow .14s ease; }
+.game-card:focus-visible { outline: 3px solid #fff; outline-offset: -6px; }
+.game-card .game-best {
+  position: absolute;
+  right: 14px; bottom: 13px;
+  z-index: 1;
+  font-style: normal;
+  font-size: .66rem;
+  font-weight: 900;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  background: rgba(255, 255, 255, .22);
+  border: 1px solid rgba(255, 255, 255, .35);
+  border-radius: 999px;
+  padding: 3px 8px;
+}
+.game-card.has-best { padding-bottom: 34px; }
+.game-card.has-best span { padding-right: 46px; }
+
+.bonus-game {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-top: 15px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--blue-soft);
+  border: 1px dashed #b7d5f5;
+}
+.bonus-game .sticker { flex: 0 0 auto; width: 42px; height: 42px; border-radius: 13px; }
+.bonus-game strong { display: block; font-size: .95rem; }
+.bonus-game span { color: #145fa8; font-size: .8rem; }
+.bonus-game .button { flex: 0 0 auto; }
+
+/* Weekly fun stats + subjects ---------------------------------------- */
+.fun-mini-stats { margin-top: 10px; }
+.fun-mini-stats .mini-stat {
+  min-width: 76px;
+  padding: 9px 12px;
+  border-radius: 13px;
+  background: var(--bg);
+}
+.fun-mini-stats .mini-stat b { font-size: 1.25rem; }
+.fun-mini-stats .mini-stat small { font-size: .62rem; }
+
+.subject-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+.subject-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px 5px 12px;
+  border-radius: 999px;
+  background: var(--purple-soft);
+  color: var(--purple-dark);
+  font-size: .76rem;
+  font-weight: 800;
+}
+.subject-chip b {
+  display: grid; place-items: center;
+  min-width: 21px; height: 21px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #fff;
+  font-size: .7rem;
+  font-family: var(--display);
+}
+
+/* Practice rounds, quiz shell, review -------------------------------- */
+.game-stage { background: #fff; }
+.quiz-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.practice-question h3 {
+  margin: 12px 0 16px;
+  font-size: clamp(1.12rem, 2.4vw, 1.4rem);
+  line-height: 1.35;
+}
+.quiz-options { display: grid; gap: 9px; margin-top: 10px; }
+.quiz-options .quiz-option { margin-bottom: 0; }
+.quiz-options .quiz-option:disabled { cursor: default; opacity: 1; }
+
+.review-list { display: grid; gap: 10px; margin-top: 18px; text-align: left; }
+.review-list h3 { margin: 0 0 2px; }
+.review-item {
+  border: 2px solid var(--line);
+  border-radius: 15px;
+  padding: 13px 15px;
+  background: #fff;
+}
+.review-item.is-right { border-color: #b9efdf; background: #f6fffc; }
+.review-item.is-wrong { border-color: #ffd2d2; background: #fff9f9; }
+.review-item p { margin: 6px 0 0; font-size: .9rem; }
+.review-item .badge { white-space: nowrap; }
+
+/* Treasure hunt ------------------------------------------------------ */
+.treasure-progress-card { margin-bottom: 16px; }
+.treasure-count { display: block; font-family: var(--display); font-size: 1.28rem; margin-top: 4px; }
+.treasure-dots { display: flex; gap: 6px; flex-wrap: wrap; }
+.treasure-dots span {
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  border: 2px solid #f3d3a8;
+  background: #fff8ee;
+}
+.treasure-dots span.is-full { background: var(--orange); border-color: var(--orange); }
+.treasure-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+  gap: 13px;
+}
+.treasure-clue {
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--orange);
+  border-radius: 18px;
+  padding: 16px;
+  background: #fff;
+  box-shadow: var(--shadow-sm);
+}
+.treasure-clue.is-solved { border-left-color: var(--mint); background: linear-gradient(180deg, #fff, #f4fffb); }
+.clue-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.clue-number {
+  width: 30px; height: 30px;
+  border-radius: 10px;
+  display: grid; place-items: center;
+  background: var(--orange-soft);
+  color: #a45a08;
+  font-family: var(--display);
+  font-weight: 900;
+}
+.treasure-clue.is-solved .clue-number { background: var(--mint-soft); color: #08755c; }
+.clue-prompt { margin: 11px 0; font-weight: 600; font-size: .95rem; }
+.clue-choices { display: grid; gap: 7px; }
+.clue-choice { justify-content: flex-start; text-align: left; font-size: .88rem; }
+.clue-choice.is-right { background: var(--mint-soft); color: #08755c; border-color: var(--mint); }
+.clue-choice.is-wrong { background: var(--peach-soft); color: #8d2f2f; border-color: var(--peach); }
+.clue-feedback { margin-top: 8px; }
+.clue-wrong {
+  font-size: .86rem;
+  color: #8d2f2f;
+  background: var(--peach-soft);
+  border-radius: 10px;
+  padding: 9px 11px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.clue-wrong .link-button { font-size: .82rem; }
+
+/* Learning garden ---------------------------------------------------- */
+.garden-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.garden-plot {
+  min-height: 168px;
+  border-radius: 18px;
+  border: 2px dashed #cdb9f8;
+  background: linear-gradient(180deg, #fbfaff, #f3eeff);
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 5px;
+  padding: 14px;
+  text-align: center;
+  color: var(--purple-dark);
+}
+.garden-plot.is-planted {
+  border-style: solid;
+  border-color: #c9efdf;
+  background: linear-gradient(180deg, #ffffff, #eefbf5);
+  color: var(--ink);
+  align-content: space-between;
+}
+.garden-plot.is-planted.plant-orange { border-color: #ffe0b8; background: linear-gradient(180deg, #fffdf8, #fff4e3); }
+.garden-plot.is-planted.plant-blue { border-color: #cfe5fb; background: linear-gradient(180deg, #fbfdff, #eaf5ff); }
+.garden-plot.is-planted.plant-peach { border-color: #ffd3d3; background: linear-gradient(180deg, #fffbfb, #ffeded); }
+.garden-plot.is-planted.plant-yellow { border-color: #fbe8a9; background: linear-gradient(180deg, #fffef8, #fff9e2); }
+.garden-plot.is-empty:hover { border-color: var(--purple); background: var(--purple-soft); }
+.plot-soil {
+  width: 54px; height: 54px;
+  border-radius: 18px;
+  display: grid; place-items: center;
+  background: #fff;
+  color: var(--purple);
+  box-shadow: var(--shadow-sm);
+}
+.plot-soil .icon { width: 26px; height: 26px; }
+.plot-plant {
+  width: 58px; height: 58px;
+  border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--mint-soft);
+  color: #08755c;
+}
+.garden-plot.plant-orange .plot-plant { background: var(--orange-soft); color: #a45a08; }
+.garden-plot.plant-blue .plot-plant { background: var(--blue-soft); color: #145fa8; }
+.garden-plot.plant-peach .plot-plant { background: var(--peach-soft); color: #9a2b2b; }
+.garden-plot.plant-yellow .plot-plant { background: var(--yellow-soft); color: #8a6510; }
+.plot-plant .icon { width: 30px; height: 30px; }
+.growth-dots { display: flex; gap: 5px; justify-content: center; }
+.growth-dots span {
+  width: 13px; height: 13px;
+  border-radius: 50%;
+  background: #e5e7f3;
+}
+.growth-dots span.is-full { background: var(--mint); }
+.plot-actions { width: 100%; display: flex; justify-content: center; }
+.plot-actions .button { width: 100%; }
+
+.garden-decor { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+.equip-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--mint-soft);
+  color: #08755c;
+  font-size: .76rem;
+  font-weight: 800;
+}
+.equip-chip .icon { width: 15px; height: 15px; }
+
+.plant-picker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.plant-option {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  padding: 16px 12px;
+  border-radius: 16px;
+  border: 2px solid var(--line);
+  background: #fff;
+  text-align: center;
+}
+.plant-option:hover { border-color: var(--purple); background: var(--purple-soft); }
+.plant-option .sticker { width: 46px; height: 46px; border-radius: 14px; }
+.plant-option strong { font-size: .92rem; }
+.plant-option span { color: var(--muted); font-size: .74rem; font-weight: 700; }
+
+/* Star shop + avatar ------------------------------------------------ */
+.avatar-stage {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  background:
+    radial-gradient(circle at 92% 12%, rgba(245, 197, 66, .28), transparent 32%),
+    linear-gradient(135deg, #fbf9ff, #fffdf4);
+  border: 1px solid #efe6c8;
+}
+.avatar-stage-figure .avatar {
+  width: 96px; height: 96px;
+  font-size: 2.1rem;
+  box-shadow: 0 14px 30px rgba(91, 61, 245, .2);
+}
+.avatar-stage h2 { margin: 6px 0 2px; }
+.avatar-stage p { margin: 0; }
+.equipped-row { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+  gap: 11px;
+}
+.shop-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  flex-wrap: wrap;
+  padding: 14px;
+  border-radius: 17px;
+  border: 1px solid var(--line);
+  background: #fff;
+  box-shadow: var(--shadow-sm);
+}
+.shop-item.is-owned { border-color: #b9efdf; background: linear-gradient(180deg, #fff, #f6fffc); }
+.shop-item .sticker { width: 44px; height: 44px; border-radius: 14px; flex: 0 0 auto; }
+.shop-item .grow { min-width: 120px; }
+.shop-item strong { display: block; font-size: .93rem; line-height: 1.2; }
+.shop-item .grow span { display: block; color: var(--muted); font-size: .76rem; line-height: 1.35; }
+.shop-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--yellow-soft);
+  color: #7a5a0c;
+  font-weight: 900;
+  font-size: .8rem;
+}
+.shop-price .icon { width: 15px; height: 15px; color: var(--yellow); }
+.shop-item .button { margin-left: auto; }
+
+/* Story time -------------------------------------------------------- */
+.story-layout { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); align-items: start; }
+.story-card { padding: clamp(20px, 3vw, 30px); }
+.story-text { font-size: 1.03rem; line-height: 1.78; color: #343852; }
+.story-library { display: grid; gap: 8px; margin-top: 10px; }
+.story-tab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  padding: 11px 13px;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  background: #fff;
+  font-weight: 700;
+  font-size: .88rem;
+}
+.story-tab .icon { width: 19px; height: 19px; color: var(--blue); flex: 0 0 auto; }
+.story-tab:hover { border-color: var(--blue); }
+.story-tab.is-active { border-color: var(--blue); background: var(--blue-soft); color: #145fa8; }
+.story-questions { display: grid; gap: 12px; }
+.story-question {
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  padding: 13px 15px;
+  background: #fbfbff;
+}
+.story-question p { margin: 0 0 9px; font-size: .93rem; }
+.story-choices { display: flex; flex-wrap: wrap; gap: 7px; }
+.story-feedback { margin-top: 8px; }
+
+/* Creative corner --------------------------------------------------- */
+.creative-layout { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); align-items: start; }
+.creative-card { display: grid; gap: 8px; }
+.creative-card h2 { margin: 4px 0 0; }
+.creative-card > p { margin: 0; color: var(--muted); }
+.creative-card .list-clean { margin-top: 4px; }
+.creative-canvas-wrap {
+  border-radius: 18px;
+  border: 2px solid var(--line);
+  background:
+    linear-gradient(90deg, rgba(91, 61, 245, .05) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(rgba(91, 61, 245, .05) 1px, transparent 1px) 0 0 / 28px 28px,
+    #fff;
+  padding: 8px;
+  margin-top: 8px;
+  overflow: hidden;
+}
+.creative-canvas-wrap canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  background: #fff;
+  touch-action: none;
+  cursor: crosshair;
+}
+.creative-tools { display: grid; gap: 10px; margin-top: 4px; }
+.ink-swatches, .brush-swatches { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ink-swatch {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 1px var(--line);
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+.ink-swatch:hover { transform: scale(1.08); }
+.ink-swatch.is-active { box-shadow: 0 0 0 3px var(--ink); transform: scale(1.08); }
+.brush-chip {
+  min-width: 38px; height: 34px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 2px solid var(--line);
+  background: #fff;
+  font-weight: 900;
+  font-size: .8rem;
+  color: var(--muted);
+}
+.brush-chip.is-active { border-color: var(--purple); background: var(--purple-soft); color: var(--purple-dark); }
+
+/* Parent + progress cards ------------------------------------------- */
+.fun-parent-card, .fun-report-card { display: grid; gap: 8px; }
+.fun-parent-card > .row-between, .fun-report-card > .row-between { align-items: flex-start; }
+.fun-parent-card .table-person strong, .fun-report-card .table-person strong { font-size: .95rem; }
+.fun-report-card { margin-top: 16px; }
+
+/* Responsive -------------------------------------------------------- */
+@media (max-width: 900px) {
+  .fun-hero { grid-template-columns: minmax(0, 1fr); }
+  .fun-hero-side { order: -1; }
+  .fun-wallet { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .story-layout, .creative-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  .garden-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .quest-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+  .quest-card { padding: 14px; }
+  .quest-sticker { width: 36px; height: 36px; border-radius: 11px; }
+  .quest-sticker .icon { width: 20px; height: 20px; }
+  .game-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+  .game-card { min-height: 148px; padding: 16px; }
+  .game-card strong { font-size: 1.04rem; }
+  .bonus-game { flex-wrap: wrap; }
+  .bonus-game .grow { min-width: 160px; }
+  .avatar-stage { gap: 14px; }
+  .shop-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .fun-wallet { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fun-hero-stars b { font-size: 2.7rem; }
+  .quest-grid { grid-template-columns: minmax(0, 1fr); }
+  .treasure-grid { grid-template-columns: minmax(0, 1fr); }
+  .plant-picker { grid-template-columns: minmax(0, 1fr); }
+  .fun-mini-stats .mini-stat { flex: 1 1 42%; }
+  .garden-plot { min-height: 152px; }
+  .shop-item .button { margin-left: 0; width: 100%; }
+}
+@media (max-width: 400px) {
+  .garden-grid { grid-template-columns: minmax(0, 1fr); }
+  .game-grid { grid-template-columns: minmax(0, 1fr); }
+}
