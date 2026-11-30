@@ -397,7 +397,7 @@
   var NAV = {
     student: [
       ['home', 'home', 'My learning'], ['lessons', 'book', 'Lessons'], ['assignments', 'tasks', 'My work'],
-      ['classes', 'video', 'Live classes'], ['games', 'game', 'Brain games'], ['rewards', 'trophy', 'Rewards'],
+      ['classes', 'video', 'Live classes'], ['games', 'game', 'Fun Zone'], ['rewards', 'trophy', 'Rewards'],
       ['messages', 'message', 'Messages'], ['family', 'family', 'Family'], ['progress', 'chart', 'My progress'],
       ['help', 'help', 'Help']
     ],
@@ -424,14 +424,14 @@
 
   var PAGE_TITLES = {
     home: 'My learning', lessons: 'Lessons', lesson: 'Lesson', assignments: 'My work', classes: 'Live classes',
-    games: 'Brain games', rewards: 'Rewards', messages: 'Messages', family: 'Family', progress: 'Progress',
+    games: 'Fun Zone', rewards: 'Rewards', messages: 'Messages', family: 'Family', progress: 'Progress',
     students: 'My students', reviews: 'Review work', users: 'People', admin: 'Admin tools', sponsors: 'Sponsors',
     help: 'Help', profile: 'My profile', search: 'Search'
   };
 
   var PAGE_GREETINGS = {
     home: 'Hello', lessons: 'Let’s learn', lesson: 'Let’s learn', assignments: 'Your work', classes: 'See you there',
-    games: 'Brain break', rewards: 'Look what you earned', messages: 'Stay connected', family: 'Your people',
+    games: 'Learn and play', rewards: 'Look what you earned', messages: 'Stay connected', family: 'Your people',
     progress: 'Look how far you’ve come', students: 'Your learners', reviews: 'Help them grow', users: 'People',
     admin: 'School tools', sponsors: 'Partner cards', help: 'We are here', profile: 'About you', search: 'Find something'
   };
@@ -1464,7 +1464,7 @@
     var html = dashboardHero('Hi, ' + firstName(user) + '!', data.settings && data.settings.welcome_message ? data.settings.welcome_message : 'Ready for a little learning adventure? Pick up where you left off.',
       '<a class="quick-action" href="#/lessons">' + icon('book') + ' Lessons</a>' +
       '<a class="quick-action" href="#/assignments">' + icon('tasks') + ' My work</a>' +
-      '<a class="quick-action" href="#/games">' + icon('game') + ' Brain break</a>' +
+      '<a class="quick-action" href="#/games">' + icon('game') + ' Fun Zone</a>' +
       '<a class="quick-action" href="#/classes">' + icon('video') + ' Live classes</a>');
     html += '<div class="stat-grid">' +
       statCard('star', stats.points || 0, 'Learning points', 'yellow') +
@@ -1528,16 +1528,45 @@
       html += emptyState('family', 'Link your first child', 'Ask your child for their family code, or send a family request from the Family page.', '<a class="button button-primary button-small" href="#/family">Open Family</a>');
     } else {
       html += '<div class="grid grid-2">' + children.map(function (child) {
+        var fun = child.fun || {};
         return '<article class="card child-card">' + avatarMarkup(child, 'avatar-lg') +
           '<div class="grow"><strong>' + esc(child.name) + '</strong><span>Grade ' + esc(child.grade) + '</span>' +
           '<div class="mini-stats"><span class="mini-stat"><b>' + esc(child.points || 0) + '</b><small>Points</small></span>' +
           '<span class="mini-stat"><b>' + esc(child.streak || 0) + '</b><small>Streak</small></span>' +
           '<span class="mini-stat"><b>' + esc(child.lessons_completed || 0) + '</b><small>Lessons</small></span>' +
-          '<span class="mini-stat"><b>' + esc(child.assignments_pending || 0) + '</b><small>To do</small></span></div></div>' +
+          '<span class="mini-stat"><b>' + esc(child.assignments_pending || 0) + '</b><small>To do</small></span></div>' +
+          '<div class="mini-stats fun-mini-stats"><span class="mini-stat"><b>' + esc(fun.stars_earned || 0) + '</b><small>Bright Stars</small></span>' +
+          '<span class="mini-stat"><b>' + esc(fun.plays || 0) + '</b><small>Games</small></span>' +
+          '<span class="mini-stat"><b>' + esc(fun.minutes || 0) + '</b><small>Play minutes</small></span></div></div>' +
           '<button class="button button-quiet button-small" type="button" data-child-page="progress" data-child="' + Number(child.id) + '">Progress</button></article>';
       }).join('') + '</div>';
+      html += '<div class="section-head" style="margin-top:22px"><h2>Learning through play</h2><span class="badge badge-mint">Last 7 days</span></div>';
+      html += '<div class="grid grid-2">' + children.map(parentFunCard).join('') + '</div>';
     }
     return html;
+  }
+
+  function parentFunCard(child) {
+    var fun = child.fun || {};
+    var subjects = fun.subjects || [];
+    return '<section class="card fun-parent-card"><div class="row-between"><div class="table-person">' + avatarMarkup(child, '') +
+      '<div><strong>' + esc(child.name) + '</strong><span>Grade ' + esc(child.grade) + '</span></div></div>' +
+      '<span class="badge badge-yellow">' + esc(fun.stars_earned || 0) + ' Bright Stars</span></div>' +
+      '<div class="mini-stats fun-mini-stats">' + funMiniStat('Games played', fun.plays || 0) + funMiniStat('Learning minutes', fun.minutes || 0) +
+      funMiniStat('Best daily quiz', (fun.quiz_best || 0) + '%') + funMiniStat('Garden blooms', fun.blooms || 0) + '</div>' +
+      funSubjectChips(subjects) +
+      '<p class="muted small" style="margin:12px 0 0">Learning play is counted separately from lessons. Stars are earned from effort and accuracy, never bought.</p></section>';
+  }
+
+  function funReportCard(fun) {
+    if (!fun) return '';
+    var subjects = fun.subjects || [];
+    return '<section class="card fun-report-card"><div class="row-between"><h2 style="margin:0">Learning through play</h2>' +
+      '<span class="badge badge-yellow">' + esc(fun.stars_earned || 0) + ' Bright Stars earned</span></div>' +
+      '<div class="mini-stats fun-mini-stats">' + funMiniStat('Games played', fun.plays || 0) + funMiniStat('Learning minutes', fun.minutes || 0) +
+      funMiniStat('Best daily quiz', (fun.quiz_best || 0) + '%') + funMiniStat('Garden blooms', fun.blooms || 0) + '</div>' +
+      funSubjectChips(subjects) +
+      '<p class="muted small" style="margin:12px 0 0">Bright Stars come from learning effort and accuracy. Missing a day never removes stars, plants or badges.</p></section>';
   }
 
   function tutorDashboard(data) {
@@ -2246,10 +2275,13 @@
    * ------------------------------------------------------------------ */
 
   var GAME_META = {
-    math: { title: 'Number pop', icon: 'star', body: 'Solve quick adding and taking-away puzzles before the timer runs out.', className: 'math' },
-    memory: { title: 'Memory pairs', icon: 'sparkle', body: 'Flip the cards and find matching pairs. Train your remembering brain.', className: 'memory' },
-    words: { title: 'Word detective', icon: 'book', body: 'Pick the missing word that finishes each friendly sentence.', className: 'words' },
-    focus: { title: 'Focus lights', icon: 'sun', body: 'Watch the colours, then tap them back in the same order.', className: 'focus' }
+    math: { title: 'Math Challenge', icon: 'star', body: 'Quick adding, taking away and times-table puzzles that grow with your grade.', className: 'math', subject: 'Mathematics' },
+    words: { title: 'Word Builder', icon: 'book', body: 'Choose the word that finishes each sentence and build stronger reading skills.', className: 'words', subject: 'English' },
+    memory: { title: 'Memory Match', icon: 'sparkle', body: 'Flip the cards and find every matching pair. Train your remembering brain.', className: 'memory', subject: 'Memory' },
+    science: { title: 'Science Explorer', icon: 'leaf', body: 'Explore plants, animals, space and the human body with grade-friendly questions.', className: 'science', subject: 'Science' },
+    geography: { title: 'Geography Explorer', icon: 'people', body: 'Travel the world with maps, capitals, rivers and continents.', className: 'geography', subject: 'Geography' },
+    puzzle: { title: 'Puzzle Master', icon: 'game', body: 'Spot patterns, finish sequences and solve friendly brain teasers.', className: 'puzzle', subject: 'Puzzles' },
+    focus: { title: 'Focus Lights', icon: 'sun', body: 'Watch the colours, then tap them back in the same order. A bonus attention game.', className: 'focus', subject: 'Focus' }
   };
 
   var GAME_WORDS = [
@@ -2283,25 +2315,31 @@
     state.timers.push(id);
   }
 
-  function gameFinish(game, score, startedAt) {
+  function gameFinish(game, score, startedAt, details) {
     var state = gameState;
     if (state) {
       state.timers.forEach(function (id) { clearTimeout(id); clearInterval(id); });
       state.timers = [];
     }
     var seconds = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
-    api('games/score', { method: 'POST', body: { game: game, score: score, duration_seconds: seconds } }).then(function (result) {
+    var payload = { game: game, score: score, duration_seconds: seconds };
+    if (details) {
+      payload.correct = Math.max(0, Number(details.correct) || 0);
+      payload.total_questions = Math.max(0, Number(details.total) || 0);
+    }
+    api('games/score', { method: 'POST', body: payload }).then(function (result) {
       var meta = GAME_META[game];
       modal({
-        title: 'Brain break finished!',
+        title: 'Learning game finished!',
         subtitle: meta ? meta.title : 'Nice playing',
         body: '<div class="quiz-result">' + sticker(score > 0 ? 'trophy' : 'sparkle', 'yellow') +
           '<strong>' + esc(score) + '</strong><p class="muted">' + esc(result.message) + '</p>' +
           '<div class="row" style="justify-content:center"><span class="badge badge-blue">Best ' + esc(result.best) + '</span>' +
           '<span class="badge badge-purple">Rank ' + esc(result.rank) + '</span>' +
-          (result.points_awarded ? '<span class="badge badge-yellow">+' + esc(result.points_awarded) + ' points</span>' : '') + '</div></div>',
+          (result.points_awarded ? '<span class="badge badge-yellow">+' + esc(result.points_awarded) + ' points</span>' : '') +
+          (result.stars_awarded ? '<span class="badge badge-yellow">+' + esc(result.stars_awarded) + ' Bright Stars</span>' : '') + '</div></div>',
         footer: '<button class="button button-quiet" type="button" data-game="' + esc(game) + '">Play again</button>' +
-          '<button class="button button-primary" type="button" data-page="games">All games</button>'
+          '<button class="button button-primary" type="button" data-page="games">Fun Zone</button>'
       });
     }).catch(function (error) {
       toast(apiError(error), 'error');
@@ -2310,22 +2348,135 @@
     navigate('games', {}, true);
   }
 
+  function funStarPill(stars) {
+    return '<span class="fun-star-pill">' + icon('star') + '<b>' + esc(stars || 0) + '</b> Bright Stars</span>';
+  }
+
+  function funBackButton(label) {
+    return '<button class="link-button" type="button" data-page="games">' + icon('arrow') + ' ' + esc(label || 'Fun Zone') + '</button>';
+  }
+
+  function funWalletMarkup(profile) {
+    return '<div class="fun-wallet">' +
+      '<span class="fun-wallet-item stars">' + icon('star') + '<b>' + esc(profile.stars || 0) + '</b><small>Bright Stars</small></span>' +
+      '<span class="fun-wallet-item seeds">' + icon('leaf') + '<b>' + esc(profile.seeds || 0) + '</b><small>Seeds</small></span>' +
+      '<span class="fun-wallet-item water">' + icon('cloud') + '<b>' + esc(profile.water || 0) + '</b><small>Water today</small></span>' +
+      '<span class="fun-wallet-item streak">' + icon('rocket') + '<b>' + esc(profile.streak || 0) + '</b><small>Day streak</small></span>' +
+      '</div>';
+  }
+
+  function funQuestCard(key, iconName, theme, title, body, done, label) {
+    return '<button class="quest-card quest-' + esc(theme) + (done ? ' is-done' : '') + '" type="button" data-game="' + esc(key) + '">' +
+      '<span class="quest-sticker">' + icon(iconName) + '</span>' +
+      '<strong>' + esc(title) + '</strong><span class="quest-body">' + esc(body) + '</span>' +
+      '<span class="quest-status">' + (done ? icon('check') : '') + esc(label) + '</span></button>';
+  }
+
+  function funMiniStat(label, value) {
+    return '<span class="mini-stat"><b>' + esc(value) + '</b><small>' + esc(label) + '</small></span>';
+  }
+
+  function funSubjectChips(subjects) {
+    if (!subjects || !subjects.length) {
+      return '<p class="muted small" style="margin:12px 0 0">Subjects you practise will appear here.</p>';
+    }
+    return '<div class="subject-chips">' + subjects.map(function (item) {
+      return '<span class="subject-chip">' + esc(item.subject || 'Learning') + '<b>' + esc(item.plays || 0) + '</b></span>';
+    }).join('') + '</div>';
+  }
+
+  function funGradeBand(grade) {
+    if (grade <= 2) return 1;
+    if (grade <= 5) return 2;
+    return 3;
+  }
+
+  function funDayIndex(seed, length) {
+    if (!length) return 0;
+    var text = String(seed);
+    var total = 0;
+    for (var index = 0; index < text.length; index += 1) {
+      total = (total * 31 + text.charCodeAt(index)) % 1000003;
+    }
+    return total % length;
+  }
+
   RENDERERS.games = async function () {
     setPageUserIntro();
+    if (session.user.role !== 'student') {
+      $('#page-content').innerHTML = emptyState('game', 'Fun Zone is for students', 'Learning games and daily quests are part of the student experience. Parent and tutor accounts can see progress in the usual progress pages.', '<a class="button button-primary button-small" href="#/progress">Open progress</a>');
+      return;
+    }
     var chosen = routeParams.game;
+    if (chosen === 'quiz') { await renderDailyQuiz(); return; }
+    if (chosen === 'treasure') { await renderTreasureHunt(); return; }
+    if (chosen === 'garden') { await renderGarden(); return; }
+    if (chosen === 'shop') { await renderShop(); return; }
+    if (chosen === 'story') { renderStoryTime(); return; }
+    if (chosen === 'creative') { renderCreativeCorner(); return; }
+    if (chosen === 'science' || chosen === 'geography' || chosen === 'puzzle') {
+      await renderPracticeGame(chosen);
+      return;
+    }
     if (chosen && GAME_META[chosen]) {
       renderGameStage(chosen);
       return;
     }
-    var boards = await api('games/leaderboard', { query: { game: 'math' } }).catch(function () { return { leaders: [], my_best: 0 }; });
-    var html = '<div class="page-head"><div><h1>Brain games</h1><p>Short, real games. Your best score is saved and new records earn points.</p></div></div>';
-    html += '<div class="guide-strip">' + sticker('game', 'orange') + '<span>Games are a brain break, not a test. Play for five minutes, then go back to lessons.</span></div>';
-    html += '<div class="game-grid">' + Object.keys(GAME_META).map(function (key) {
+    await renderFunHub();
+  };
+
+  async function renderFunHub() {
+    var results = await Promise.all([
+      api('games/home'),
+      api('games/report').catch(function () { return {}; }),
+      api('games/leaderboard', { query: { game: 'math' } }).catch(function () { return { leaders: [], my_best: 0 }; })
+    ]);
+    var data = results[0] || {};
+    var report = results[1] && results[1].report ? results[1].report : {};
+    var boards = results[2] || {};
+    var profile = data.profile || {};
+    var daily = data.daily || {};
+    var garden = data.garden || [];
+    var bests = data.bests || {};
+    var theme = profile.theme ? String(profile.theme) : 'default';
+    var bloomCount = garden.filter(function (plot) { return Number(plot.growth) >= 5; }).length;
+    var html = '<div class="fun-zone" data-theme="' + esc(theme) + '">';
+    html += '<div class="page-head"><div><h1>Learning Games &amp; Fun Zone</h1><p>Play, practise and grow. Bright Stars reward learning, and missing a day never takes anything away.</p></div>' +
+      '<button class="button button-quiet" type="button" data-game="shop">' + icon('star') + ' Star Shop</button></div>';
+    html += '<section class="fun-hero"><div class="fun-hero-main"><span class="badge badge-yellow">Bright Stars</span>' +
+      '<div class="fun-hero-stars">' + icon('star') + '<b>' + esc(profile.stars || 0) + '</b></div>' +
+      '<p>Earn stars from quizzes, games and your garden. Spend them on avatar looks, garden friends and Fun Zone themes.</p>' +
+      '<div class="fun-hero-actions"><button class="button button-yellow" type="button" data-game="shop">' + icon('star') + ' Open Star Shop</button>' +
+      '<button class="button button-quiet" type="button" data-game="garden">' + icon('leaf') + ' My garden</button></div></div>' +
+      '<div class="fun-hero-side">' + funWalletMarkup(profile) + '</div></section>';
+    html += '<div class="section-head"><h2>Today\'s learning quest</h2><span class="badge badge-mint">Fresh every day</span></div>';
+    html += '<div class="quest-grid">' +
+      funQuestCard('quiz', 'tasks', 'purple', 'Quiz of the Day', 'Ten questions across maths, reading, science, geography and puzzles.', daily.quiz_done, daily.quiz_done ? 'Done · ' + (daily.quiz_score || 0) + '%' : '10–20 Bright Stars') +
+      funQuestCard('treasure', 'sparkle', 'orange', 'Daily Treasure Hunt', 'Solve five riddles to open today\'s chest. Wrong answers never cost stars.', daily.treasure_done, daily.treasure_done ? 'Chest opened' : (daily.treasure_solved || 0) + ' of ' + (daily.treasure_total || 5) + ' clues') +
+      funQuestCard('garden', 'leaf', 'mint', 'My Learning Garden', 'Plant a seed, water it each day and grow a bright bloom.', false, garden.length ? garden.length + ' planted · ' + bloomCount + ' in bloom' : 'Plant your first seed') +
+      funQuestCard('shop', 'star', 'yellow', 'My Learning Avatar', 'Use Bright Stars for avatar looks, themes and garden friends.', false, (profile.stars || 0) + ' stars to spend') +
+      funQuestCard('story', 'book', 'blue', 'Interactive Story Time', 'Read a short story and answer three thinking questions.', false, 'A fresh story today') +
+      funQuestCard('creative', 'pencil', 'peach', 'Creative Corner', 'Draw or design something from today\'s learning prompt.', false, 'Today\'s prompt is ready') +
+      '</div>';
+    html += '<div class="section-head" style="margin-top:24px"><h2>Learning games</h2><span class="badge badge-purple">6 learning games</span></div>';
+    var primaryGames = ['math', 'words', 'memory', 'science', 'geography', 'puzzle'];
+    html += '<div class="game-grid">' + primaryGames.map(function (key) {
       var meta = GAME_META[key];
-      return '<button class="game-card ' + meta.className + '" type="button" data-game="' + key + '">' + icon(meta.icon) +
-        '<strong>' + esc(meta.title) + '</strong><span>' + esc(meta.body) + '</span></button>';
+      var best = bests[key];
+      return '<button class="game-card ' + meta.className + (best && best.best ? ' has-best' : '') + '" type="button" data-game="' + key + '">' + icon(meta.icon) +
+        '<strong>' + esc(meta.title) + '</strong><span>' + esc(meta.body) + '</span>' +
+        (best && best.best ? '<em class="game-best">Best ' + esc(best.best) + '</em>' : '') + '</button>';
     }).join('') + '</div>';
-    html += '<div class="grid grid-2" style="margin-top:20px"><section class="card"><div class="row-between"><h2 style="margin:0">Math leaderboard</h2>' +
+    html += '<div class="bonus-game">' + sticker('sun', 'blue') + '<div class="grow"><strong>Bonus: Focus Lights</strong><span>A calm attention game. Watch the colours, then copy the pattern.</span></div>' +
+      '<button class="button button-quiet button-small" type="button" data-game="focus">Play</button></div>';
+    html += '<div class="grid grid-2" style="margin-top:20px"><section class="card"><div class="row-between"><h2 style="margin:0">This week</h2><span class="badge badge-mint">Learning play</span></div>' +
+      '<div class="mini-stats fun-mini-stats">' +
+      funMiniStat('Games played', report.plays !== undefined ? report.plays : (data.plays_today || 0)) +
+      funMiniStat('Learning minutes', report.minutes !== undefined ? report.minutes : (data.minutes_today || 0)) +
+      funMiniStat('Stars earned', report.stars_earned !== undefined ? report.stars_earned : (data.stars_today || 0)) +
+      funMiniStat('Badges', data.badges || 0) + '</div>' +
+      funSubjectChips(report.subjects) + '</section>' +
+      '<section class="card"><div class="row-between"><h2 style="margin:0">Math Challenge leaders</h2>' +
       (boards.my_best ? '<span class="badge badge-yellow">Your best ' + esc(boards.my_best) + '</span>' : '') + '</div>';
     if (boards.leaders && boards.leaders.length) {
       html += '<div class="leaderboard" style="margin-top:10px">' + boards.leaders.map(function (leader, index) {
@@ -2335,20 +2486,714 @@
           '<span class="badge badge-purple">' + esc(leader.best) + '</span></div>';
       }).join('') + '</div>';
     } else {
-      html += '<p class="muted small" style="margin-top:10px">No scores yet. Play Number pop to be the first on the board.</p>';
+      html += '<p class="muted small" style="margin-top:10px">No scores yet. Play Math Challenge to be the first on the board.</p>';
     }
-    html += '</section><section class="card card-soft"><h2>How points work</h2><ul class="list-clean">' +
-      '<li>' + icon('check') + '<span>Beat your own best score in any game to earn 10 points.</span></li>' +
-      '<li>' + icon('check') + '<span>Scores are saved to your account, so a grown-up can celebrate with you.</span></li>' +
-      '<li>' + icon('check') + '<span>Leaderboards only show first names and grades.</span></li></ul></section></div>';
+    html += '</section></div>';
+    html += '<div class="guide-strip" style="margin-top:18px">' + sticker('shield', 'yellow') +
+      '<span>Bright Stars are always earned from learning. Free-play stars are capped each day, quiz and treasure stars reset daily, and missed days never remove stars, plants or badges.</span></div>';
+    html += '</div>';
     $('#page-content').innerHTML = html;
+  }
+
+  async function renderPracticeGame(game) {
+    var meta = GAME_META[game];
+    var data = await api('games/questions', { query: { game: game } });
+    var html = funBackButton() +
+      '<div class="page-head"><div><span class="badge badge-purple">' + esc(meta.subject) + '</span><h1>' + esc(meta.title) + '</h1><p>' + esc(meta.body) + '</p></div></div>' +
+      '<div class="card game-stage"><div class="quiz-top"><span class="badge badge-purple" id="practice-progress">Question 1</span>' +
+      '<span class="badge badge-yellow" id="practice-score">0 correct</span></div><div id="practice-body"></div></div>';
+    $('#page-content').innerHTML = html;
+    startPracticeRound(game, data.questions || [], Date.now());
+  }
+
+  function startPracticeRound(game, questions, startedAt) {
+    var body = $('#practice-body');
+    if (!body) return;
+    if (!questions.length) {
+      body.innerHTML = emptyState('book', 'No questions yet', 'This game will have questions once your school adds more content.', '<button class="button button-primary button-small" type="button" data-page="games">Back to Fun Zone</button>');
+      return;
+    }
+    var index = 0;
+    var correct = 0;
+    function renderQuestion() {
+      var question = questions[index];
+      if (!question) { submit(); return; }
+      var progress = $('#practice-progress');
+      if (progress) progress.textContent = 'Question ' + (index + 1) + ' of ' + questions.length;
+      body.innerHTML = '<div class="practice-question"><span class="badge badge-blue">' + esc(question.subject || GAME_META[game].subject) + '</span>' +
+        '<h3>' + esc(question.prompt) + '</h3>' +
+        '<div class="quiz-options">' + (question.choices || []).map(function (choice, choiceIndex) {
+          return '<button class="quiz-option" type="button" data-practice-choice="' + choiceIndex + '"><span class="letter">' + String.fromCharCode(65 + choiceIndex) + '</span><span>' + esc(choice) + '</span></button>';
+        }).join('') + '</div>' +
+        '<div id="practice-feedback"></div>' +
+        '<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="button button-primary" type="button" id="practice-next" disabled>' + (index >= questions.length - 1 ? 'See my result' : 'Next question') + '</button></div></div>';
+      var answered = false;
+      $$('[data-practice-choice]', body).forEach(function (button) {
+        button.addEventListener('click', function () {
+          if (answered) return;
+          answered = true;
+          var picked = Number(button.getAttribute('data-practice-choice'));
+          var isRight = picked === Number(question.correct);
+          if (isRight) {
+            correct += 1;
+            var scoreBadge = $('#practice-score');
+            if (scoreBadge) scoreBadge.textContent = correct + ' correct';
+          }
+          $$('[data-practice-choice]', body).forEach(function (item) {
+            item.disabled = true;
+            var value = Number(item.getAttribute('data-practice-choice'));
+            if (value === Number(question.correct)) item.classList.add('is-right');
+            else if (value === picked) item.classList.add('is-selected-wrong');
+          });
+          var feedback = $('#practice-feedback');
+          if (feedback) feedback.innerHTML = '<div class="quiz-explain">' + (isRight ? 'Correct! ' : 'Good try. ') + esc(question.explanation || '') + '</div>';
+          var next = $('#practice-next');
+          if (next) { next.disabled = false; next.focus(); }
+        });
+      });
+      var nextButton = $('#practice-next');
+      if (nextButton) {
+        nextButton.addEventListener('click', function () {
+          index += 1;
+          if (index >= questions.length) submit();
+          else renderQuestion();
+        });
+      }
+    }
+    function submit() {
+      var total = questions.length;
+      var score = correct * 10;
+      var seconds = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
+      body.innerHTML = '<div class="loading"><span class="spinner"></span><span>Saving your learning…</span></div>';
+      api('games/score', { method: 'POST', body: { game: game, score: score, correct: correct, total_questions: total, duration_seconds: seconds } }).then(function (result) {
+        body.innerHTML = '<div class="quiz-result">' + sticker(correct >= Math.ceil(total / 2) ? 'trophy' : 'sparkle', 'yellow') +
+          '<strong>' + correct + ' / ' + total + '</strong>' +
+          '<p class="muted">' + esc(result.message) + '</p>' +
+          '<div class="row" style="justify-content:center">' +
+          (result.stars_awarded ? '<span class="badge badge-yellow">+' + esc(result.stars_awarded) + ' Bright Stars</span>' : '') +
+          '<span class="badge badge-blue">Balance ' + esc(result.balance) + '</span>' +
+          '<span class="badge badge-purple">Best ' + esc(result.best) + '</span></div>' +
+          '<div class="row" style="justify-content:center;margin-top:6px">' +
+          '<button class="button button-quiet" type="button" data-game="' + esc(game) + '">Play again</button>' +
+          '<button class="button button-primary" type="button" data-page="games">Fun Zone</button></div></div>';
+      }).catch(function (error) {
+        body.innerHTML = '<div class="empty-state">' + icon('cloud') + '<h3>That score did not save</h3><p>' + esc(apiError(error)) + '</p>' +
+          '<button class="button button-primary button-small" type="button" data-game="' + esc(game) + '">Try again</button></div>';
+      });
+    }
+    renderQuestion();
+  }
+
+  async function renderDailyQuiz() {
+    var data = await api('games/quiz');
+    var html = funBackButton() + '<div class="page-head"><div><span class="badge badge-purple">Daily challenge</span><h1>Quiz of the Day</h1>' +
+      '<p>Ten questions chosen for your grade. Finish once a day to earn Bright Stars and seeds.</p></div></div>' +
+      '<div class="card game-stage" id="daily-quiz-card">';
+    if (data.completed) {
+      html += quizResultMarkup(data) + '</div>';
+      $('#page-content').innerHTML = html;
+      return;
+    }
+    html += '<div class="quiz-top"><span class="badge badge-purple" id="quiz-progress">Question 1</span><span class="badge badge-yellow">10 questions</span></div><div id="quiz-body"></div></div>';
+    $('#page-content').innerHTML = html;
+    startDailyQuiz(data.questions || []);
+  }
+
+  function startDailyQuiz(questions) {
+    var card = $('#daily-quiz-card');
+    var body = $('#quiz-body');
+    if (!card || !body) return;
+    if (!questions.length) {
+      card.innerHTML = emptyState('tasks', 'The quiz is getting ready', 'Please come back in a moment and try again.', '<button class="button button-primary button-small" type="button" data-game="quiz">Try again</button>');
+      return;
+    }
+    var index = 0;
+    var answers = {};
+    function renderQuestion() {
+      var question = questions[index];
+      var selected = answers[String(index)];
+      var progress = $('#quiz-progress');
+      if (progress) progress.textContent = 'Question ' + (index + 1) + ' of ' + questions.length;
+      body.innerHTML = '<div class="quiz-question"><span class="badge badge-blue">' + esc(question.subject || 'Learning') + '</span>' +
+        '<h3>' + esc(question.prompt) + '</h3><div class="quiz-options">' +
+        (question.choices || []).map(function (choice, choiceIndex) {
+          return '<button class="quiz-option' + (selected === choiceIndex ? ' is-picked' : '') + '" type="button" data-quiz-choice="' + choiceIndex + '"><span class="letter">' + String.fromCharCode(65 + choiceIndex) + '</span><span>' + esc(choice) + '</span></button>';
+        }).join('') + '</div>' +
+        '<div class="row" style="justify-content:flex-end;margin-top:14px"><button class="button button-primary" type="button" id="quiz-next"' + (selected === undefined ? ' disabled' : '') + '>' + (index >= questions.length - 1 ? 'Finish quiz' : 'Next question') + '</button></div></div>';
+      $$('[data-quiz-choice]', body).forEach(function (button) {
+        button.addEventListener('click', function () {
+          answers[String(index)] = Number(button.getAttribute('data-quiz-choice'));
+          renderQuestion();
+        });
+      });
+      var next = $('#quiz-next');
+      if (next) {
+        next.addEventListener('click', function () {
+          if (answers[String(index)] === undefined) return;
+          if (index >= questions.length - 1) { submit(); return; }
+          index += 1;
+          renderQuestion();
+        });
+      }
+    }
+    function submit() {
+      card.innerHTML = '<div class="loading"><span class="spinner"></span><span>Checking your answers…</span></div>';
+      api('games/quiz', { method: 'POST', body: { answers: answers } }).then(function (result) {
+        card.innerHTML = quizResultMarkup(result);
+      }).catch(function (error) {
+        card.innerHTML = '<div class="empty-state">' + icon('cloud') + '<h3>That quiz did not save</h3><p>' + esc(apiError(error)) + '</p>' +
+          '<button class="button button-primary button-small" type="button" data-game="quiz">Try again</button></div>';
+      });
+    }
+    renderQuestion();
+  }
+
+  function quizResultMarkup(data) {
+    var review = data.review || [];
+    var total = Number(data.total) || review.length || 10;
+    var score = Number(data.score) || 0;
+    var correct = data.correct !== undefined && data.correct !== null ? Number(data.correct) : Math.round(total * score / 100);
+    var stars = data.stars_awarded !== undefined && data.stars_awarded !== null ? Number(data.stars_awarded) : Number(data.stars || 0);
+    return '<div class="quiz-result">' + sticker(score >= 80 ? 'trophy' : 'sparkle', score >= 80 ? 'yellow' : 'purple') +
+      '<strong>' + score + '%</strong>' +
+      '<p class="muted">' + esc(data.message || ('You got ' + correct + ' of ' + total + ' correct today.')) + '</p>' +
+      '<div class="row" style="justify-content:center">' +
+      '<span class="badge badge-blue">' + correct + ' / ' + total + ' correct</span>' +
+      (stars ? '<span class="badge badge-yellow">+' + stars + ' Bright Stars</span>' : '') +
+      '</div><div class="row" style="justify-content:center;margin-top:6px">' +
+      '<button class="button button-primary" type="button" data-page="games">Back to Fun Zone</button>' +
+      '<button class="button button-quiet" type="button" data-game="shop">Visit Star Shop</button></div></div>' +
+      (review.length ? quizReviewMarkup(review) : '');
+  }
+
+  function quizReviewMarkup(review) {
+    return '<div class="review-list"><h3>Review your answers</h3>' + review.map(function (item, index) {
+      var choices = item.choices || [];
+      var selected = Number(item.selected);
+      var correct = Number(item.correct);
+      return '<div class="review-item ' + (item.is_correct ? 'is-right' : 'is-wrong') + '">' +
+        '<div class="row-between"><strong>Question ' + (index + 1) + '</strong><span class="badge ' + (item.is_correct ? 'badge-mint' : 'badge-peach') + '">' + (item.is_correct ? 'Correct' : 'Review') + '</span></div>' +
+        '<p>' + esc(item.prompt) + '</p>' +
+        '<p class="small"><b>Correct answer:</b> ' + esc(choices[correct] || '') +
+        (selected >= 0 && selected !== correct && choices[selected] !== undefined ? ' · <b>You chose:</b> ' + esc(choices[selected]) : '') + '</p>' +
+        (item.explanation ? '<p class="small muted" style="margin:0">' + esc(item.explanation) + '</p>' : '') + '</div>';
+    }).join('') + '</div>';
+  }
+
+  async function renderTreasureHunt() {
+    var data = await api('games/treasure');
+    var solved = data.solved || [];
+    var total = Number(data.total) || 5;
+    var html = funBackButton() + '<div class="page-head"><div><span class="badge badge-orange">Daily challenge</span><h1>Daily Treasure Hunt</h1>' +
+      '<p>Solve all five clues to open today\'s chest. A wrong answer never costs stars.</p></div></div>';
+    html += '<div class="card treasure-progress-card"><div class="row-between"><div><span class="badge badge-orange">Daily chest</span>' +
+      '<strong class="treasure-count" id="treasure-count">' + solved.length + ' of ' + total + ' clues</strong></div>' +
+      '<div class="treasure-dots" id="treasure-dots">' + treasureDots(solved, total) + '</div></div>' +
+      '<div id="treasure-banner">' + (data.completed ? '<div class="notice notice-warm" style="margin-top:12px">' + icon('trophy') + '<span>Chest opened! +' + esc(data.stars || 20) + ' Bright Stars. Come back tomorrow for a new hunt.</span></div>' : '') + '</div></div>';
+    html += '<div class="treasure-grid">' + (data.clues || []).map(function (clue) {
+      var isSolved = solved.indexOf(Number(clue.index)) !== -1;
+      return '<section class="treasure-clue' + (isSolved ? ' is-solved' : '') + '" data-treasure="' + Number(clue.index) + '">' +
+        '<div class="clue-head"><span class="clue-number">' + (Number(clue.index) + 1) + '</span><span class="badge badge-orange">' + esc(clue.subject || 'Riddle') + '</span>' +
+        (isSolved ? '<span class="badge badge-mint">Solved</span>' : '') + '</div>' +
+        '<p class="clue-prompt">' + esc(clue.prompt) + '</p><div class="clue-choices">' +
+        (clue.choices || []).map(function (choice, choiceIndex) {
+          return '<button class="button button-quiet clue-choice" type="button" data-treasure-choice="' + choiceIndex + '"' + (isSolved ? ' disabled' : '') + '>' + esc(choice) + '</button>';
+        }).join('') + '</div><div class="clue-feedback" aria-live="polite"></div></section>';
+    }).join('') + '</div>';
+    $('#page-content').innerHTML = html;
+    bindTreasureClues(data, solved);
+  }
+
+  function treasureDots(solved, total) {
+    var html = '';
+    for (var index = 0; index < total; index += 1) {
+      html += '<span class="' + (solved.indexOf(index) !== -1 ? 'is-full' : '') + '"></span>';
+    }
+    return html;
+  }
+
+  function updateTreasureProgress(solved, total) {
+    var count = $('#treasure-count');
+    if (count) count.textContent = solved.length + ' of ' + total + ' clues';
+    var dots = $('#treasure-dots');
+    if (dots) dots.innerHTML = treasureDots(solved, total);
+  }
+
+  function bindTreasureClues(data, solved) {
+    $$('[data-treasure]').forEach(function (card) {
+      var index = Number(card.getAttribute('data-treasure'));
+      if (solved.indexOf(index) !== -1) return;
+      $$('[data-treasure-choice]', card).forEach(function (button) {
+        button.addEventListener('click', function () {
+          var choice = Number(button.getAttribute('data-treasure-choice'));
+          $$('[data-treasure-choice]', card).forEach(function (item) { item.disabled = true; });
+          api('games/treasure', { method: 'POST', body: { index: index, choice: choice } }).then(function (result) {
+            var feedback = $('.clue-feedback', card);
+            $$('[data-treasure-choice]', card).forEach(function (item) {
+              var value = Number(item.getAttribute('data-treasure-choice'));
+              if (value === Number(result.correct_choice)) item.classList.add('is-right');
+              else if (value === choice && !result.correct) item.classList.add('is-wrong');
+            });
+            if (result.correct) {
+              card.classList.add('is-solved');
+              if (feedback) feedback.innerHTML = '<div class="quiz-explain">' + esc(result.explanation || 'Correct!') + '</div>';
+              updateTreasureProgress(result.solved || [], Number(data.total) || 5);
+            } else {
+              if (feedback) feedback.innerHTML = '<div class="clue-wrong">' + esc(result.explanation || 'Not quite. Try again.') +
+                ' <button class="link-button" type="button" data-treasure-retry="1">Try again</button></div>';
+              var retry = $('[data-treasure-retry]', card);
+              if (retry) retry.addEventListener('click', function () {
+                $$('[data-treasure-choice]', card).forEach(function (item) { item.disabled = false; item.classList.remove('is-right', 'is-wrong'); });
+                if (feedback) feedback.innerHTML = '';
+              });
+            }
+            if (result.completed) {
+              var banner = $('#treasure-banner');
+              if (banner) banner.innerHTML = '<div class="notice notice-warm" style="margin-top:12px">' + icon('trophy') + '<span>Chest opened! +' + esc(result.stars_awarded || 20) + ' Bright Stars and 2 seeds.</span></div>';
+              toast(result.message, 'success');
+            }
+          }).catch(function (error) {
+            $$('[data-treasure-choice]', card).forEach(function (item) { item.disabled = false; });
+            toast(apiError(error), 'error');
+          });
+        });
+      });
+    });
+  }
+
+  async function renderGarden() {
+    var results = await Promise.all([
+      api('games/garden'),
+      api('games/shop').catch(function () { return { items: [] }; })
+    ]);
+    var data = results[0] || {};
+    var shop = results[1] || {};
+    var catalog = data.catalog || {};
+    var plots = data.plots || [];
+    var bySlot = {};
+    plots.forEach(function (plot) { bySlot[Number(plot.slot)] = plot; });
+    var decor = (shop.items || []).filter(function (item) { return item.kind === 'garden' && item.owned && item.equipped; });
+    var today = new Date().toISOString().slice(0, 10);
+    var html = funBackButton() + '<div class="page-head"><div><span class="badge badge-mint">Daily activity</span><h1>My Learning Garden</h1>' +
+      '<p>Every day you learn, your garden can grow. Watering is a gentle routine, never a race.</p></div></div>' +
+      '<div class="card"><div class="row-between"><div>' + funStarPill(data.stars || 0) + '</div>' +
+      '<div class="mini-stats"><span class="mini-stat"><b id="garden-seeds">' + esc(data.seeds || 0) + '</b><small>Seeds</small></span>' +
+      '<span class="mini-stat"><b id="garden-water">' + esc(data.water || 0) + '</b><small>Water today</small></span></div></div>' +
+      (decor.length ? '<div class="garden-decor">' + decor.map(function (item) {
+        return '<span class="equip-chip">' + icon(item.icon || 'heart') + esc(item.title) + '</span>';
+      }).join('') + '</div>' : '') +
+      '<div class="garden-grid" style="margin-top:16px">' + [0, 1, 2, 3, 4, 5].map(function (slot) {
+        return gardenPlotMarkup(slot, bySlot[slot], catalog, today);
+      }).join('') + '</div>' +
+      '<p class="muted small" style="margin:14px 0 0">' + icon('leaf') + ' Harvest a full bloom for 10 Bright Stars and a new seed. You get 3 water refills each day, and missing a day never removes a plant.</p></div>';
+    $('#page-content').innerHTML = html;
+    bindGarden(data, catalog);
+  }
+
+  function gardenPlotMarkup(slot, plot, catalog, today) {
+    if (!plot) {
+      return '<button class="garden-plot is-empty" type="button" data-plant-slot="' + slot + '"><span class="plot-soil">' + icon('plus') + '</span>' +
+        '<strong>Empty spot</strong><span>Plant a seed</span></button>';
+    }
+    var info = catalog[plot.plant] || { title: plot.plant, icon: 'leaf', color: 'mint' };
+    var growth = Number(plot.growth) || 0;
+    var watered = String(plot.watered_on || '') === today;
+    var full = growth >= 5;
+    return '<div class="garden-plot is-planted plant-' + esc(info.color || 'mint') + '">' +
+      '<span class="plot-plant">' + icon(info.icon || 'leaf') + '</span>' +
+      '<strong>' + esc(info.title || plot.plant) + '</strong>' +
+      '<div class="growth-dots">' + [0, 1, 2, 3, 4].map(function (index) {
+        return '<span class="' + (index < growth ? 'is-full' : '') + '"></span>';
+      }).join('') + '</div>' +
+      '<div class="plot-actions">' + (full
+        ? '<button class="button button-primary button-small" type="button" data-harvest-slot="' + slot + '">Harvest +10</button>'
+        : '<button class="button button-quiet button-small" type="button" data-water-slot="' + slot + '"' + (watered ? ' disabled' : '') + '>' + (watered ? 'Watered today' : 'Water') + '</button>') +
+      '</div></div>';
+  }
+
+  function bindGarden(data, catalog) {
+    $$('[data-plant-slot]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        openPlantPicker(Number(button.getAttribute('data-plant-slot')), catalog, Number(data.seeds) || 0);
+      });
+    });
+    $$('[data-water-slot]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        gardenAction('water', Number(button.getAttribute('data-water-slot')));
+      });
+    });
+    $$('[data-harvest-slot]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var slot = Number(button.getAttribute('data-harvest-slot'));
+        confirmDialog({ title: 'Harvest this plant?', message: 'You will get 10 Bright Stars and a new seed. The spot will be ready to plant again.', confirmLabel: 'Harvest' })
+          .then(function (yes) { if (yes) gardenAction('harvest', slot); });
+      });
+    });
+  }
+
+  function gardenAction(action, slot, plant) {
+    var payload = { action: action, slot: slot };
+    if (plant) payload.plant = plant;
+    api('games/garden', { method: 'POST', body: payload }).then(function (result) {
+      toast(result.message, 'success');
+      renderGarden();
+    }).catch(function (error) { toast(apiError(error), 'error'); });
+  }
+
+  function openPlantPicker(slot, catalog, seeds) {
+    if (seeds < 1) {
+      toast('You need a seed. Play a learning game or finish the daily quiz to earn one.', 'error');
+      return;
+    }
+    var body = '<div class="plant-picker">' + Object.keys(catalog).map(function (key) {
+      var info = catalog[key];
+      return '<button class="plant-option" type="button" data-plant-pick="' + esc(key) + '">' +
+        '<span class="sticker sticker-' + esc(info.color || 'mint') + '">' + icon(info.icon || 'leaf') + '</span>' +
+        '<strong>' + esc(info.title || key) + '</strong><span>Plant this seed</span></button>';
+    }).join('') + '</div>';
+    var card = modal({
+      title: 'Plant a seed',
+      subtitle: 'Choose what to grow in this spot.',
+      body: body,
+      footer: '<button class="button button-quiet" type="button" data-modal-close="1">Cancel</button>'
+    });
+    $$('[data-plant-pick]', card).forEach(function (button) {
+      button.addEventListener('click', function () {
+        closeModal();
+        gardenAction('plant', slot, button.getAttribute('data-plant-pick'));
+      });
+    });
+  }
+
+  async function renderShop() {
+    var data = await api('games/shop');
+    var items = data.items || [];
+    var balance = Number(data.stars) || 0;
+    var groups = [
+      { kind: 'avatar', title: 'Avatar looks', icon: 'star' },
+      { kind: 'garden', title: 'Garden friends', icon: 'leaf' },
+      { kind: 'theme', title: 'Fun Zone themes', icon: 'sun' }
+    ];
+    var equipped = items.filter(function (item) { return item.owned && item.equipped; });
+    var html = funBackButton() + '<div class="page-head"><div><span class="badge badge-yellow">Bright Stars</span><h1>Star Shop</h1>' +
+      '<p>Spend Bright Stars on looks and garden friends. Nothing here changes your grades or your chances.</p></div>' +
+      '<button class="button button-quiet" type="button" data-game="garden">' + icon('leaf') + ' My garden</button></div>';
+    html += '<section class="card avatar-stage"><div class="avatar-stage-figure">' + avatarMarkup(session.user, 'avatar-xl') + '</div>' +
+      '<div class="grow"><span class="badge badge-yellow">' + icon('star') + ' ' + esc(balance) + ' Bright Stars</span><h2>My Learning Avatar</h2>' +
+      '<p class="muted">Your avatar grows with your learning. Choose a look that feels like you.</p><div class="equipped-row">' +
+      (equipped.length ? equipped.map(function (item) {
+        return '<span class="equip-chip">' + icon(item.icon || 'star') + esc(item.title) + '</span>';
+      }).join('') : '<span class="muted small">Nothing equipped yet. Pick something below.</span>') +
+      '</div></div></section>';
+    groups.forEach(function (group) {
+      var groupItems = items.filter(function (item) { return item.kind === group.kind; });
+      if (!groupItems.length) return;
+      html += '<div class="section-head" style="margin-top:20px"><h2>' + esc(group.title) + '</h2><span class="badge badge-purple">' + icon(group.icon) + ' ' + groupItems.length + '</span></div>';
+      html += '<div class="shop-grid">' + groupItems.map(function (item) { return shopItemMarkup(item, balance); }).join('') + '</div>';
+    });
+    $('#page-content').innerHTML = html;
+    bindShop();
+  }
+
+  function shopItemMarkup(item, balance) {
+    var price = Number(item.price) || 0;
+    var action = '';
+    if (item.owned && item.equipped) {
+      action = '<button class="button button-quiet button-small" type="button" disabled>Equipped</button>';
+    } else if (item.owned) {
+      action = '<button class="button button-primary button-small" type="button" data-shop-equip="' + esc(item.code) + '">Use this</button>';
+    } else if (item.affordable) {
+      action = '<button class="button button-primary button-small" type="button" data-shop-buy="' + esc(item.code) + '">Buy · ' + price + ' ' + icon('star') + '</button>';
+    } else {
+      action = '<button class="button button-quiet button-small" type="button" disabled>Need ' + Math.max(0, price - balance) + ' more</button>';
+    }
+    return '<article class="shop-item' + (item.owned ? ' is-owned' : '') + '">' +
+      '<span class="sticker sticker-' + (item.kind === 'garden' ? 'mint' : item.kind === 'theme' ? 'blue' : 'yellow') + '">' + icon(item.icon || 'star') + '</span>' +
+      '<div class="grow"><strong>' + esc(item.title) + '</strong><span>' + esc(item.description || '') + '</span></div>' +
+      '<div class="shop-price">' + icon('star') + ' ' + price + '</div>' + action + '</article>';
+  }
+
+  function bindShop() {
+    $$('[data-shop-buy]').forEach(function (button) {
+      button.addEventListener('click', function () { shopAction(button.getAttribute('data-shop-buy'), 'buy'); });
+    });
+    $$('[data-shop-equip]').forEach(function (button) {
+      button.addEventListener('click', function () { shopAction(button.getAttribute('data-shop-equip'), 'equip'); });
+    });
+  }
+
+  function shopAction(code, action) {
+    api('games/shop', { method: 'POST', body: { item_code: code, action: action } }).then(function (result) {
+      toast(result.message, 'success');
+      renderShop();
+    }).catch(function (error) { toast(apiError(error), 'error'); });
+  }
+
+  var STORY_BANK = {
+    1: [
+      {
+        title: 'The Seed That Listened',
+        text: [
+          'Nia found a tiny seed in the garden. She put it in a pot of soft soil and gave it a little water. Every morning she said, “Good morning, little seed.”',
+          'One day a small green shoot pushed through the soil. Nia clapped. “You listened!” she said. The seed had not listened with ears. It had listened by growing when it had soil, water and sunlight.'
+        ],
+        questions: [
+          { prompt: 'What did Nia put in the pot?', choices: ['A stone', 'A seed', 'A toy'], correct: 1, explanation: 'Nia found a tiny seed and planted it in the pot.' },
+          { prompt: 'What helped the seed grow?', choices: ['Soil, water and sunlight', 'Sweets and juice', 'A loud song'], correct: 0, explanation: 'Plants need soil, water and sunlight to grow.' },
+          { prompt: 'How did Nia feel when the shoot appeared?', choices: ['Angry', 'Sleepy', 'Happy'], correct: 2, explanation: 'Nia clapped because she was happy to see the shoot.' }
+        ]
+      },
+      {
+        title: 'Milo and the Missing Shoe',
+        text: [
+          'Milo could not find his left shoe. He looked under the bed. He looked in the toy basket. He looked behind the door. “Where can it be?” he asked.',
+          'Mum pointed to the shoe rack. There was the shoe, right where it belonged. Milo laughed. “I forgot to put it away,” he said. Now Milo checks the shoe rack first.'
+        ],
+        questions: [
+          { prompt: 'Which shoe was missing?', choices: ['The left shoe', 'The right shoe', 'Both shoes'], correct: 0, explanation: 'The story says Milo could not find his left shoe.' },
+          { prompt: 'Where was the shoe all along?', choices: ['Under the bed', 'On the shoe rack', 'In the toy basket'], correct: 1, explanation: 'Mum pointed to the shoe rack.' },
+          { prompt: 'What did Milo learn?', choices: ['To put his shoes away', 'To hide his shoes', 'To wear one shoe'], correct: 0, explanation: 'Milo now checks the shoe rack first because that is where shoes belong.' }
+        ]
+      }
+    ],
+    2: [
+      {
+        title: 'The River Detectives',
+        text: [
+          'Amina and Tariq walked beside the river on Saturday. They saw plastic bottles caught in the reeds. “This is not good for the fish,” said Amina.',
+          'They made a chart of what they found: nine bottles, four wrappers and one old can. With their aunt, they wore gloves and collected the rubbish. On Monday they showed the chart to their class and asked everyone to use the bins.',
+          'By the next Saturday, the riverbank looked cleaner. “Small actions add up,” said Tariq.'
+        ],
+        questions: [
+          { prompt: 'What was the main problem in the story?', choices: ['The river was too cold', 'Rubbish was in the river', 'The fish were too loud'], correct: 1, explanation: 'The children found plastic and other rubbish in the river.' },
+          { prompt: 'Why did they make a chart?', choices: ['To count and show what they found', 'To decorate the classroom', 'To make the fish laugh'], correct: 0, explanation: 'The chart recorded how much rubbish they found and helped them explain it to the class.' },
+          { prompt: 'What is the lesson of the story?', choices: ['Only adults can help', 'Small actions can make a difference', 'Rivers should be closed'], correct: 1, explanation: 'Tariq says that small actions add up.' }
+        ]
+      },
+      {
+        title: 'The Moon Garden',
+        text: [
+          'Room 4 wanted to grow a garden. Their teacher asked, “What do plants need?” The class listed water, light, air and soil. Then they built a small garden bed beside the classroom.',
+          'Each group looked after one row. Some children watered, some pulled weeds, and some wrote in a garden journal. After three weeks, the beans were taller than the smallest ruler in the class.',
+          '“We did not just grow beans,” said their teacher. “We grew patience and teamwork too.”'
+        ],
+        questions: [
+          { prompt: 'What did the class list first?', choices: ['Things plants need', 'Things to eat', 'Games to play'], correct: 0, explanation: 'The teacher asked what plants need, and the class made a list.' },
+          { prompt: 'What did each group look after?', choices: ['One row', 'One fish', 'One bicycle'], correct: 0, explanation: 'Each group looked after one row of the garden.' },
+          { prompt: 'What else did the class grow?', choices: ['Patience and teamwork', 'Only beans', 'A swimming pool'], correct: 0, explanation: 'The teacher said they also grew patience and teamwork.' }
+        ]
+      }
+    ],
+    3: [
+      {
+        title: 'The Day the Robots Learned to Ask',
+        text: [
+          'In a quiet workshop, three robots were given one task: build a bridge. Each robot had a different tool. Instead of sharing, they worked alone. By sunset, the bridge was still not finished.',
+          'The smallest robot spoke up. “I cannot reach the top,” it said. “May I borrow the long arm?” The other robots paused. They had never asked for help before. Together they finished the bridge before the lights went out.',
+          'The engineer wrote in her notebook: “The best tool was not on the shelf. It was the question.”'
+        ],
+        questions: [
+          { prompt: 'Why did the robots not finish at first?', choices: ['They had no tools', 'They did not share or ask for help', 'They were too tired'], correct: 1, explanation: 'Each robot worked alone instead of sharing tools and asking for help.' },
+          { prompt: 'What changed the situation?', choices: ['The smallest robot asked a question', 'A new bridge appeared', 'The engineer turned off the lights'], correct: 0, explanation: 'The smallest robot asked to borrow the long arm, and the others began to help.' },
+          { prompt: 'What does the engineer mean by her note?', choices: ['Questions can solve problems', 'Tools are not useful', 'Robots should not build bridges'], correct: 0, explanation: 'The question helped the robots work together, so it was the most valuable tool.' }
+        ]
+      },
+      {
+        title: 'A Letter From the Future',
+        text: [
+          'Dear people of today, we are writing from a city where every roof collects rain. The water is cleaned and used for gardens, schools and homes. We do not waste a drop.',
+          'We know that clean water can seem endless when it flows from a tap. It is not endless. Please turn off taps, fix leaks and protect rivers. The choices you make now are the pages of our history.',
+          'With hope, the children of 2075.'
+        ],
+        questions: [
+          { prompt: 'What is the main purpose of the letter?', choices: ['To persuade people to save water', 'To sell umbrellas', 'To describe a holiday'], correct: 0, explanation: 'The letter asks people to turn off taps, fix leaks and protect rivers.' },
+          { prompt: 'Why do the writers say water is not endless?', choices: ['Because taps are broken', 'Because clean water is limited and must be protected', 'Because it only rains at night'], correct: 1, explanation: 'They want readers to understand that clean water is a limited resource.' },
+          { prompt: 'Which sentence best shows hope?', choices: ['“We do not waste a drop.”', '“With hope, the children of 2075.”', '“We know that clean water can seem endless.”'], correct: 1, explanation: 'The closing line explicitly names hope for the future.' }
+        ]
+      }
+    ]
   };
+
+  function renderStoryTime() {
+    var grade = Number(session.user.grade) || 1;
+    var band = funGradeBand(grade);
+    var list = STORY_BANK[band] || STORY_BANK[1];
+    var daily = list[funDayIndex('story-' + new Date().toISOString().slice(0, 10) + '-' + grade, list.length)];
+    var html = funBackButton() + '<div class="page-head"><div><span class="badge badge-blue">Daily activity</span><h1>Interactive Story Time</h1>' +
+      '<p>Read a short story, then answer three thinking questions. There is no timer and no lost stars.</p></div></div>' +
+      '<div class="grid grid-2 story-layout"><section class="card story-card" id="story-reader"></section>' +
+      '<section class="card"><h2>Story shelf</h2><p class="muted small">Pick another story from your grade shelf.</p><div class="story-library">' +
+      list.map(function (story, index) {
+        return '<button class="story-tab' + (story.title === daily.title ? ' is-active' : '') + '" type="button" data-story="' + index + '">' + icon('book') + '<span>' + esc(story.title) + '</span></button>';
+      }).join('') + '</div>' +
+      '<div class="notice notice-mint" style="margin-top:14px">' + icon('heart') + '<span>Reading for pleasure builds vocabulary and imagination. Talk about the story with a grown-up if you can.</span></div></section></div>';
+    $('#page-content').innerHTML = html;
+    var reader = $('#story-reader');
+    function openStory(story) {
+      if (!reader) return;
+      reader.innerHTML = '<span class="badge badge-blue">Grade ' + esc(grade) + ' story</span><h2>' + esc(story.title) + '</h2>' +
+        story.text.map(function (paragraph) { return '<p class="story-text">' + esc(paragraph) + '</p>'; }).join('') +
+        '<div class="divider"></div><h3>Think about it</h3><div class="story-questions">' + story.questions.map(function (question, qIndex) {
+          return '<div class="story-question" data-story-question="' + qIndex + '"><p><b>' + (qIndex + 1) + '.</b> ' + esc(question.prompt) + '</p><div class="story-choices">' +
+            question.choices.map(function (choice, cIndex) {
+              return '<button class="button button-quiet button-small" type="button" data-story-choice="' + cIndex + '">' + esc(choice) + '</button>';
+            }).join('') + '</div><div class="story-feedback" aria-live="polite"></div></div>';
+        }).join('') + '</div>';
+      $$('[data-story-question]', reader).forEach(function (questionNode) {
+        var qIndex = Number(questionNode.getAttribute('data-story-question'));
+        var question = story.questions[qIndex];
+        $$('[data-story-choice]', questionNode).forEach(function (button) {
+          button.addEventListener('click', function () {
+            var picked = Number(button.getAttribute('data-story-choice'));
+            var right = picked === Number(question.correct);
+            $$('[data-story-choice]', questionNode).forEach(function (item) {
+              item.disabled = true;
+              var value = Number(item.getAttribute('data-story-choice'));
+              if (value === Number(question.correct)) item.className = 'button button-primary button-small';
+              else if (value === picked) item.className = 'button button-danger button-small';
+            });
+            var feedback = $('.story-feedback', questionNode);
+            if (feedback) feedback.innerHTML = '<div class="' + (right ? 'quiz-explain' : 'clue-wrong') + '">' + esc(question.explanation) + '</div>';
+          });
+        });
+      });
+    }
+    openStory(daily);
+    $$('[data-story]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var index = Number(button.getAttribute('data-story'));
+        $$('[data-story]').forEach(function (item) { item.classList.remove('is-active'); });
+        button.classList.add('is-active');
+        openStory(list[index] || daily);
+      });
+    });
+  }
+
+  var CREATIVE_PROMPTS = [
+    { title: 'Design a homework helper', body: 'Invent a friendly machine or character that helps you learn without doing the work for you.', steps: ['Draw it and label three parts.', 'Write one sentence about how it helps.', 'Give it a name.'] },
+    { title: 'A garden for the Moon', body: 'Imagine people live on the Moon and need a garden. What would it look like?', steps: ['Draw the garden inside a dome.', 'Show where the water comes from.', 'Add one plant that could survive.'] },
+    { title: 'The kindest machine', body: 'Create a machine whose only job is to make someone\'s day better.', steps: ['Draw the machine.', 'Write what it says first.', 'Show who it helps.'] },
+    { title: 'My dream library', body: 'Design a library where every learner wants to spend time.', steps: ['Draw the inside.', 'Add three special areas.', 'Write a sign for the door.'] },
+    { title: 'A new animal', body: 'Invent an animal that lives in a place you have studied in geography.', steps: ['Draw the animal.', 'Label how it survives.', 'Write its name and habitat.'] },
+    { title: 'Save water poster', body: 'Make a poster that persuades people to protect clean water.', steps: ['Write a short, bold slogan.', 'Draw one strong image.', 'Add one action people can take.'] },
+    { title: 'A day without screens', body: 'Draw or write about a wonderful day with no phones, tablets or television.', steps: ['Show three things you would do.', 'Add who you would do them with.', 'Write how the day feels.'] },
+    { title: 'The colour of courage', body: 'Create a picture that shows what courage looks like to you.', steps: ['Choose your main colour.', 'Draw one brave moment.', 'Write a caption in ten words or fewer.'] }
+  ];
+
+  function renderCreativeCorner() {
+    var day = new Date().toISOString().slice(0, 10);
+    var prompt = CREATIVE_PROMPTS[funDayIndex('creative-' + day, CREATIVE_PROMPTS.length)];
+    var colors = [
+      { code: '#5b3df5', label: 'Purple' }, { code: '#16b98d', label: 'Mint' },
+      { code: '#f08c2e', label: 'Orange' }, { code: '#2d8cf0', label: 'Blue' },
+      { code: '#ff7474', label: 'Coral' }, { code: '#20233f', label: 'Ink' }
+    ];
+    var html = funBackButton() + '<div class="page-head"><div><span class="badge badge-peach">Daily activity</span><h1>Creative Corner</h1>' +
+      '<p>Draw, design or write about today\'s prompt. There is no wrong answer and no timer.</p></div></div>' +
+      '<div class="grid grid-2 creative-layout"><section class="card creative-card"><span class="badge badge-peach">Today\'s prompt</span>' +
+      '<h2>' + esc(prompt.title) + '</h2><p>' + esc(prompt.body) + '</p><ul class="list-clean">' +
+      prompt.steps.map(function (step) { return '<li>' + icon('check') + '<span>' + esc(step) + '</span></li>'; }).join('') + '</ul>' +
+      '<div class="creative-canvas-wrap"><canvas id="creative-canvas" width="900" height="560" aria-label="Drawing canvas"></canvas></div>' +
+      '<div class="creative-tools"><div class="ink-swatches">' + colors.map(function (color) {
+        return '<button class="ink-swatch" type="button" data-ink="' + esc(color.code) + '" style="background:' + esc(color.code) + '" aria-label="' + esc(color.label) + ' ink"></button>';
+      }).join('') + '</div><div class="brush-swatches">' + [5, 10, 18].map(function (size, index) {
+        return '<button class="brush-chip' + (index === 1 ? ' is-active' : '') + '" type="button" data-brush="' + size + '">' + size + '</button>';
+      }).join('') + '</div><div class="row"><button class="button button-quiet button-small" type="button" id="creative-clear">' + icon('refresh') + ' Clear</button>' +
+      '<button class="button button-primary button-small" type="button" id="creative-save">' + icon('download') + ' Save my drawing</button></div></div></section>' +
+      '<section class="card"><h2>Ideas to get started</h2><ul class="list-clean">' +
+      '<li>' + icon('sparkle') + '<span>Start with one big shape, then add details.</span></li>' +
+      '<li>' + icon('pencil') + '<span>Add labels so someone else can understand your idea.</span></li>' +
+      '<li>' + icon('heart') + '<span>Make it yours. Bright, funny or quiet — all ideas are welcome.</span></li></ul>' +
+      '<div class="notice notice-warm" style="margin-top:14px">' + icon('camera') + '<span>If saving does not work on this device, a grown-up can take a photo of your drawing.</span></div>' +
+      '<div class="guide-strip" style="margin-top:14px;margin-bottom:0">' + sticker('pencil', 'peach') + '<span>Creative work is not scored. The goal is to think, try and enjoy making something new.</span></div></section></div>';
+    $('#page-content').innerHTML = html;
+    initCreativeCanvas();
+  }
+
+  function initCreativeCanvas() {
+    var canvas = $('#creative-canvas');
+    if (!canvas) return;
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    var ink = '#5b3df5';
+    var size = 10;
+    var drawing = false;
+    var last = null;
+    function point(event) {
+      var rect = canvas.getBoundingClientRect();
+      return { x: (event.clientX - rect.left) * (canvas.width / rect.width), y: (event.clientY - rect.top) * (canvas.height / rect.height) };
+    }
+    canvas.addEventListener('pointerdown', function (event) {
+      event.preventDefault();
+      drawing = true;
+      last = point(event);
+      if (canvas.setPointerCapture) {
+        try { canvas.setPointerCapture(event.pointerId); } catch (error) { /* ignore */ }
+      }
+    });
+    canvas.addEventListener('pointermove', function (event) {
+      if (!drawing || !last) return;
+      event.preventDefault();
+      var next = point(event);
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = size;
+      ctx.beginPath();
+      ctx.moveTo(last.x, last.y);
+      ctx.lineTo(next.x, next.y);
+      ctx.stroke();
+      last = next;
+    });
+    function stopDrawing() { drawing = false; last = null; }
+    canvas.addEventListener('pointerup', stopDrawing);
+    canvas.addEventListener('pointercancel', stopDrawing);
+    $$('[data-ink]').forEach(function (button) {
+      var code = button.getAttribute('data-ink');
+      button.classList.toggle('is-active', code === ink);
+      button.addEventListener('click', function () {
+        ink = button.getAttribute('data-ink');
+        $$('[data-ink]').forEach(function (item) { item.classList.toggle('is-active', item === button); });
+      });
+    });
+    $$('[data-brush]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        size = Number(button.getAttribute('data-brush')) || 10;
+        $$('[data-brush]').forEach(function (item) { item.classList.toggle('is-active', item === button); });
+      });
+    });
+    var clear = $('#creative-clear');
+    if (clear) {
+      clear.addEventListener('click', function () {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      });
+    }
+    var save = $('#creative-save');
+    if (save) {
+      save.addEventListener('click', function () {
+        try {
+          var link = document.createElement('a');
+          link.download = 'brightpath-creative.png';
+          link.href = canvas.toDataURL('image/png');
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          toast('Your drawing is ready to save.', 'success');
+        } catch (error) {
+          toast('This device could not save the drawing. A grown-up can take a photo instead.');
+        }
+      });
+    }
+  }
 
   function renderGameStage(game) {
     var meta = GAME_META[game];
     var startedAt = Date.now();
-    var html = '<button class="link-button" type="button" data-page="games">' + icon('arrow') + ' All games</button>' +
-      '<div class="page-head"><div><span class="badge badge-purple">' + esc(meta.title) + '</span><h1>' + esc(meta.body) + '</h1></div></div>' +
+    var html = '<button class="link-button" type="button" data-page="games">' + icon('arrow') + ' Fun Zone</button>' +
+      '<div class="page-head"><div><span class="badge badge-purple">' + esc(meta.subject || 'Learning game') + '</span><h1>' + esc(meta.title) + '</h1><p>' + esc(meta.body) + '</p></div></div>' +
       '<div class="card game-stage"><div class="game-hud"><span class="score" id="game-score">0</span>' +
       '<span class="badge badge-blue" id="game-status">Ready</span></div><div class="game-board" id="game-board"></div></div>';
     $('#page-content').innerHTML = html;
@@ -2369,12 +3214,12 @@
   }
 
   function startMathGame(startedAt) {
-    var state = { timers: [], score: 0, round: 0 };
+    var state = { timers: [], score: 0, round: 0, correct: 0 };
     var total = 10;
     gameState = state;
     function nextRound() {
       if (gameState !== state) return;
-      if (state.round >= total) { gameFinish('math', state.score, startedAt); return; }
+      if (state.round >= total) { gameFinish('math', state.score, startedAt, { correct: state.correct, total: total }); return; }
       state.round += 1;
       setGameStatus('Question ' + state.round + ' of ' + total, 'badge-purple');
       var a = 1 + Math.floor(Math.random() * 20);
@@ -2398,6 +3243,7 @@
           var picked = Number(button.getAttribute('data-math-answer'));
           if (picked === answer) {
             state.score += 10;
+            state.correct += 1;
             setGameScore(state.score);
             button.classList.add('is-right');
           } else {
@@ -2447,19 +3293,19 @@
             });
           }
           state.open = [];
-          if (state.matched === 8) gameFinish('memory', state.score, startedAt);
+          if (state.matched === 8) gameFinish('memory', state.score, startedAt, { correct: state.matched, total: 8 });
         }, same ? 320 : 720);
       });
     });
   }
 
   function startWordGame(startedAt) {
-    var state = { timers: [], score: 0, round: 0 };
+    var state = { timers: [], score: 0, round: 0, correct: 0 };
     var rounds = shuffle(GAME_WORDS).slice(0, 8);
     gameState = state;
     function nextRound() {
       if (gameState !== state) return;
-      if (state.round >= rounds.length) { gameFinish('words', state.score, startedAt); return; }
+      if (state.round >= rounds.length) { gameFinish('words', state.score, startedAt, { correct: state.correct, total: rounds.length }); return; }
       var item = rounds[state.round];
       state.round += 1;
       setGameStatus('Sentence ' + state.round + ' of ' + rounds.length, 'badge-purple');
@@ -2475,6 +3321,7 @@
           $$('[data-word]', board).forEach(function (item2) { item2.disabled = true; });
           if (button.getAttribute('data-word') === item.answer) {
             state.score += 10;
+            state.correct += 1;
             setGameScore(state.score);
             button.className = 'button button-primary';
           } else {
@@ -2533,7 +3380,8 @@
         gameSchedule(state, function () { button.classList.remove('is-lit'); }, 180);
         if (state.sequence[state.step] !== color) {
           state.accepting = false;
-          gameFinish('focus', state.score, startedAt);
+          var focusCorrect = Math.round(state.score / 10);
+          gameFinish('focus', state.score, startedAt, { correct: focusCorrect, total: focusCorrect + 1 });
           return;
         }
         state.step += 1;
@@ -2613,6 +3461,7 @@
       statCard('rocket', data.streak || 0, 'Day streak', 'orange') +
       statCard('book', completed.length, 'Lessons finished', 'mint') +
       statCard('chart', average + '%', 'Average score', 'blue') + '</div>';
+    if (data.fun) html += funReportCard(data.fun);
     html += '<div class="grid grid-2" style="margin-top:16px"><section class="card"><h2>Finished lessons</h2>';
     if (completed.length) {
       html += '<div style="margin-top:10px">' + completed.map(function (lesson) {
