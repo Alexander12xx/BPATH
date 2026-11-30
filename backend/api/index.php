@@ -2121,13 +2121,24 @@ try {
             if (trim((string)$row['title']) === '' && $row['kind'] === 'direct') {
                 $row['title'] = $otherName !== '' ? $otherName : 'Conversation';
             }
-            $unread = db_one(
-                $BP_DB,
-                'SELECT COUNT(*) AS total FROM messages m WHERE m.conversation_id = ? AND m.sender_id <> ?
-                 AND m.deleted_at IS NULL AND (cm.last_read_at IS NULL OR m.created_at > cm.last_read_at)',
-                'ii',
-                array((int)$row['id'], (int)$user['id'])
-            );
+            $lastReadAt = $row['last_read_at'];
+            if ($lastReadAt === null) {
+                $unread = db_one(
+                    $BP_DB,
+                    'SELECT COUNT(*) AS total FROM messages m WHERE m.conversation_id = ? AND m.sender_id <> ?
+                     AND m.deleted_at IS NULL',
+                    'ii',
+                    array((int)$row['id'], (int)$user['id'])
+                );
+            } else {
+                $unread = db_one(
+                    $BP_DB,
+                    'SELECT COUNT(*) AS total FROM messages m WHERE m.conversation_id = ? AND m.sender_id <> ?
+                     AND m.deleted_at IS NULL AND m.created_at > ?',
+                    'iis',
+                    array((int)$row['id'], (int)$user['id'], $lastReadAt)
+                );
+            }
             $row['unread'] = $unread ? (int)$unread['total'] : 0;
             unset($row['last_read_at']);
             $rows[$index] = $row;
