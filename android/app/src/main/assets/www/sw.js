@@ -1,7 +1,7 @@
 /* BrightPath offline cache.
    Network-first so a fresh upload is seen immediately, with the cached copy as a
    fallback when the phone is offline. API requests are never cached. */
-const CACHE_NAME = 'brightpath-v14';
+const CACHE_NAME = 'brightpath-v15';
 const APP_SHELL = [
   './',
   './index.html',
