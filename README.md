@@ -89,10 +89,10 @@ The signed APK in this repository was built with that keystore:
 | Property | Value |
 | --- | --- |
 | Package | `com.brightpath.learning` |
-| Version | `1.0.1` (versionCode 2) |
+| Version | `1.1.0` (versionCode 3) |
 | Minimum Android | 8.0 (API 26) |
-| Size | 2,795,133 bytes |
-| SHA-256 | `9923A924E4CA579C5BC953FFE0E760B63CDCA371DA4549BC4475E8A1C6CC219E` |
+| Size | 2,812,905 bytes |
+| SHA-256 | `FA14BBB129A8F0F15C0A87255DF58DE5B8803D5B9D68F74DCA1814CEC82A31BE` |
 | Signer SHA-256 | `4e5ce2061ac635f3c7cb8bb691add70357de77390c1b484ab7f70c11a2e04ab7` |
 
 Back up `android/keys/` privately, never in GitHub. Android only installs an update over an existing app when both APKs use the same key, so losing the keystore means students must uninstall before installing a future version.
@@ -112,7 +112,7 @@ Base URL: `https://brightpath.gt.tc/api/index.php?r=ROUTE`
 
 - `GET` for reads, `POST` with JSON for changes.
 - Authenticated requests use `Authorization: Bearer TOKEN` or `X-Auth-Token`.
-- CORS accepts only the origins listed in `allowed_origins`; version 1.0.1 of the Android app loads the site origin, so `https://appassets.androidplatform.net` is only needed by older bundled builds.
+- CORS accepts only the origins listed in `allowed_origins`; version 1.1.0 of the Android app loads the site origin, so `https://appassets.androidplatform.net` is only needed by older bundled builds.
 - `GET ?r=health` reports API version, database state, and the enabled feature list.
 
 Main route groups: `auth/*`, `profile/update`, `dashboard`, `lessons*`, `progress`, `assignments*`, `submissions*`, `classes*`, `conversations`, `messages`, `notifications*`, `sponsors*`, `badges`, `games/*`, `contacts`, `parent/*`, `tutor/students*`, `schools*`, `admin/*`, and `support`.
